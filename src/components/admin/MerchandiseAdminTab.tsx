@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { MerchandiseOrder, MerchandiseSize } from "@/types/merchandise";
 import {
+  saveMerchandiseOrder,
   updateMerchandiseOrderStatus,
   updateMerchandiseOrder,
   deleteMerchandiseOrder,
@@ -39,7 +40,8 @@ export default function MerchandiseAdminTab({
     text: string;
   } | null>(null);
 
-  // Edit Modal State
+  // Create / Edit Modal State
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<MerchandiseOrder | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -71,13 +73,14 @@ export default function MerchandiseAdminTab({
   // Handle Escape key to close modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && editingOrder && !isSavingEdit) {
+      if (e.key === "Escape" && isFormModalOpen && !isSavingEdit) {
+        setIsFormModalOpen(false);
         setEditingOrder(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editingOrder, isSavingEdit]);
+  }, [isFormModalOpen, isSavingEdit]);
 
   // Perhitungan Statistik
   const totalOrders = orders.length;
@@ -197,6 +200,24 @@ export default function MerchandiseAdminTab({
     }
   };
 
+  const handleOpenCreate = () => {
+    setEditingOrder(null);
+    setEditForm({
+      nama: "",
+      whatsapp: "",
+      statusPelajar: "bukan_pelajar",
+      ukuran: "L",
+      qty: 1,
+      hargaSatuan: 190000,
+      totalHarga: 190000,
+      sudahBayar: 0,
+      status: "pending",
+      catatan: "",
+    });
+    setEditError(null);
+    setIsFormModalOpen(true);
+  };
+
   const handleOpenEdit = (order: MerchandiseOrder) => {
     setEditingOrder(order);
     const safeSize = (order.ukuran === "XXL" ? "2XL" : order.ukuran) || "L";
@@ -221,10 +242,12 @@ export default function MerchandiseAdminTab({
       catatan: order.catatan || "",
     });
     setEditError(null);
+    setIsFormModalOpen(true);
   };
 
   const handleCloseEdit = () => {
     if (isSavingEdit) return;
+    setIsFormModalOpen(false);
     setEditingOrder(null);
     setEditError(null);
   };
@@ -256,7 +279,6 @@ export default function MerchandiseAdminTab({
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingOrder || !editingOrder.id) return;
 
     if (!editForm.nama.trim()) {
       setEditError("Nama pemesan wajib diisi.");
@@ -271,34 +293,44 @@ export default function MerchandiseAdminTab({
     setIsSavingEdit(true);
     setEditError(null);
 
-    try {
-      await updateMerchandiseOrder(editingOrder.id, {
-        nama: editForm.nama.trim(),
-        whatsapp: editForm.whatsapp.trim(),
-        statusPelajar: editForm.statusPelajar,
-        isPelajar: editForm.statusPelajar === "pelajar",
-        pelajar: editForm.statusPelajar === "pelajar" ? "pelajar" : "bukan pelajar",
-        ukuran: editForm.ukuran,
-        qty: Number(editForm.qty),
-        hargaSatuan: Number(editForm.hargaSatuan),
-        totalHarga: Number(editForm.totalHarga),
-        sudahBayar: Math.max(0, Number(editForm.sudahBayar) || 0),
-        status: editForm.status,
-        catatan: editForm.catatan.trim() || "",
-      });
+    const payload = {
+      nama: editForm.nama.trim(),
+      whatsapp: editForm.whatsapp.trim(),
+      statusPelajar: editForm.statusPelajar,
+      isPelajar: editForm.statusPelajar === "pelajar",
+      pelajar: editForm.statusPelajar === "pelajar" ? "pelajar" : "bukan pelajar",
+      ukuran: editForm.ukuran,
+      qty: Number(editForm.qty),
+      hargaSatuan: Number(editForm.hargaSatuan),
+      totalHarga: Number(editForm.totalHarga),
+      sudahBayar: Math.max(0, Number(editForm.sudahBayar) || 0),
+      status: editForm.status,
+      catatan: editForm.catatan.trim() || "",
+    };
 
-      setNotification({
-        type: "success",
-        text: `Pesanan atas nama "${editForm.nama.trim()}" berhasil diperbarui!`,
-      });
+    try {
+      if (editingOrder && editingOrder.id) {
+        await updateMerchandiseOrder(editingOrder.id, payload);
+        setNotification({
+          type: "success",
+          text: `Pesanan atas nama "${payload.nama}" berhasil diperbarui!`,
+        });
+      } else {
+        await saveMerchandiseOrder(payload);
+        setNotification({
+          type: "success",
+          text: `Pesanan baru atas nama "${payload.nama}" berhasil ditambahkan!`,
+        });
+      }
       setTimeout(() => setNotification(null), 4000);
 
+      setIsFormModalOpen(false);
       setEditingOrder(null);
       await onRefresh();
     } catch (err: unknown) {
-      console.error("Gagal mengupdate pesanan:", err);
+      console.error("Gagal menyimpan pesanan:", err);
       const message =
-        err instanceof Error ? err.message : "Gagal menyimpan perubahan pesanan.";
+        err instanceof Error ? err.message : "Gagal menyimpan data pesanan.";
       setEditError(message);
     } finally {
       setIsSavingEdit(false);
@@ -505,7 +537,7 @@ export default function MerchandiseAdminTab({
 
       {/* Orders Table */}
       <div className="bg-black/55 backdrop-blur-md border border-white/20 rounded-2xl overflow-hidden shadow-2xl">
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h3
               className="text-lg font-black uppercase text-white"
@@ -514,9 +546,19 @@ export default function MerchandiseAdminTab({
               Daftar Pesanan Pre-Order ({filteredOrders.length})
             </h3>
           </div>
-          <span className="text-xs font-mono text-gray-400">
-            Realtime Firestore Sync
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-gray-400 hidden sm:inline">
+              Realtime Firestore Sync
+            </span>
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="px-3.5 py-2 rounded-xl bg-[#C44341] hover:bg-[#A93434] text-white text-xs font-mono font-bold transition-all shadow-lg shadow-[#C44341]/30 flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>➕</span>
+              <span>Tambah Pesanan</span>
+            </button>
+          </div>
         </div>
 
         {filteredOrders.length === 0 ? (
@@ -699,8 +741,8 @@ export default function MerchandiseAdminTab({
         )}
       </div>
 
-      {/* Edit Order Modal */}
-      {editingOrder && (
+      {/* Create / Edit Order Modal */}
+      {isFormModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={handleCloseEdit}
@@ -716,22 +758,28 @@ export default function MerchandiseAdminTab({
             <div className="p-5 sm:p-6 border-b border-white/10 flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">✏️</span>
+                  <span className="text-xl">{editingOrder ? "✏️" : "➕"}</span>
                   <h3
                     className="text-xl sm:text-2xl font-black uppercase text-white tracking-tight"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    Edit Data Pesanan
+                    {editingOrder ? "Edit Data Pesanan" : "Tambah Pesanan Merchandise"}
                   </h3>
                 </div>
-                <div className="flex items-center gap-2 pt-1">
-                  <span className="text-xs font-mono text-gray-400">
-                    ID Pesanan:
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs font-bold">
-                    #{editingOrder.id}
-                  </span>
-                </div>
+                {editingOrder ? (
+                  <div className="flex items-center gap-2 pt-1">
+                    <span className="text-xs font-mono text-gray-400">
+                      ID Pesanan:
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs font-bold">
+                      #{editingOrder.id}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-xs font-mono text-gray-400 pt-1">
+                    Input data pesanan merchandise baru secara manual ke Firestore
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -1036,7 +1084,7 @@ export default function MerchandiseAdminTab({
                   ) : (
                     <>
                       <span>💾</span>
-                      <span>Simpan Perubahan</span>
+                      <span>{editingOrder ? "Simpan Perubahan" : "Simpan Pesanan"}</span>
                     </>
                   )}
                 </button>

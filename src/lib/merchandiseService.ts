@@ -19,7 +19,9 @@ const MERCHANDISE_ORDERS_COLLECTION = "merchandise_orders";
  * Menyimpan data pesanan merchandise ke Firestore
  */
 export async function saveMerchandiseOrder(
-  order: Omit<MerchandiseOrder, "id" | "createdAt" | "status">
+  order: Omit<MerchandiseOrder, "id" | "createdAt" | "status"> & {
+    status?: MerchandiseOrder["status"];
+  }
 ): Promise<string> {
   try {
     const ordersRef = collection(db, MERCHANDISE_ORDERS_COLLECTION);
@@ -28,15 +30,14 @@ export async function saveMerchandiseOrder(
       statusPelajar: order.statusPelajar || (order.isPelajar ? "pelajar" : "bukan_pelajar"),
       isPelajar: order.statusPelajar === "pelajar" || order.isPelajar === true,
       pelajar: order.statusPelajar === "pelajar" ? "pelajar" : "bukan pelajar",
-      status: "pending",
+      status: order.status || "pending",
       createdAt: new Date().toISOString(),
       timestamp: serverTimestamp(),
     });
     return docRef.id;
   } catch (error) {
     console.error("Gagal menyimpan order merchandise ke Firestore:", error);
-    // Tetap kembalikan fallback ID unik jika Firestore offline
-    return `ORDER-${Date.now().toString().slice(-6)}`;
+    throw error;
   }
 }
 
