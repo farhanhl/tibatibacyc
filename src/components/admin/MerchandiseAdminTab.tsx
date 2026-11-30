@@ -922,7 +922,7 @@ export default function MerchandiseAdminTab({
                   <input
                     type="number"
                     min={0}
-                    step={1000}
+                    step="any"
                     value={editForm.hargaSatuan}
                     onChange={(e) =>
                       handleHargaSatuanChange(Number(e.target.value))
@@ -952,7 +952,7 @@ export default function MerchandiseAdminTab({
                   <input
                     type="number"
                     min={0}
-                    step={1000}
+                    step="any"
                     value={editForm.totalHarga}
                     onChange={(e) =>
                       setEditForm((prev) => ({
@@ -990,7 +990,7 @@ export default function MerchandiseAdminTab({
                   <input
                     type="number"
                     min={0}
-                    step={1000}
+                    step="any"
                     value={editForm.sudahBayar}
                     onChange={(e) =>
                       setEditForm((prev) => ({
