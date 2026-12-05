@@ -3,6 +3,7 @@ export type AdminTabId =
   | "events"
   | "media"
   | "merchandise"
+  | "feedback"
   | "settings"
   | "pins";
 
@@ -35,6 +36,13 @@ export const ADMIN_MODULES: AdminModuleConfig[] = [
     icon: "👕",
     tag: "Merchandise",
     description: "Lihat data pemesan rompi official, update status konfirmasi bayar & kirim",
+  },
+  {
+    id: "feedback",
+    label: "Kritik & Saran",
+    icon: "💬",
+    tag: "Masukan",
+    description: "Baca, tandai selesai, dan kelola kritik, saran, serta ide rute dari member",
   },
   {
     id: "overview",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,7 +12,9 @@ interface HeaderProps {
 
 export default function Header({ profile }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const isHomePage = pathname === "/";
 
@@ -24,22 +26,54 @@ export default function Header({ profile }: HeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navLinks = [
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const primaryNavLinks = [
     { label: "Home", href: isHomePage ? "#home" : "/" },
     { label: "Tentang", href: isHomePage ? "#about" : "/#about" },
     { label: "Kegiatan", href: isHomePage ? "#events" : "/#events" },
     { label: "Dokumentasi", href: "/dokumentasi" },
     { label: "Peta Rute", href: isHomePage ? "#route-map" : "/#route-map" },
-    { label: "Join", href: isHomePage ? "#join" : "/#join" },
+  ];
+
+  const moreNavLinks = [
+    { label: "Cuaca Gowes", href: isHomePage ? "#cuaca" : "/#cuaca", icon: "🌤️" },
+    { label: "Twibbon", href: "/twibbon", icon: "🖼️" },
+    { label: "Kritik & Saran", href: "/kritik-saran", icon: "💬" },
+  ];
+
+  const allMobileNavLinks = [
+    ...primaryNavLinks,
     { label: "Cuaca", href: isHomePage ? "#cuaca" : "/#cuaca" },
     { label: "Twibbon", href: "/twibbon" },
+    { label: "Kritik & Saran", href: "/kritik-saran" },
   ];
 
   const isLinkActive = (href: string) => {
     if (href === "/dokumentasi") return pathname.startsWith("/dokumentasi");
     if (href === "/twibbon") return pathname === "/twibbon";
+    if (href === "/kritik-saran") return pathname === "/kritik-saran";
     return false;
   };
+
+  const isMoreActive = moreNavLinks.some((item) => isLinkActive(item.href));
 
   const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (isHomePage) {
@@ -50,10 +84,12 @@ export default function Header({ profile }: HeaderProps) {
       }
     }
     setIsMobileMenuOpen(false);
+    setIsMoreMenuOpen(false);
   };
 
   const handleNavClick = () => {
     setIsMobileMenuOpen(false);
+    setIsMoreMenuOpen(false);
   };
 
   return (
@@ -64,14 +100,14 @@ export default function Header({ profile }: HeaderProps) {
           : "bg-black/50 backdrop-blur-md border-b border-white/10"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* Brand Logo & Name */}
         <Link
           href={isHomePage ? "#home" : "/"}
           onClick={handleHomeClick}
-          className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[#C44341] rounded-sm p-1 cursor-pointer"
+          className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[#C44341] rounded-sm p-1 cursor-pointer shrink-0"
         >
-          <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-[#C44341] bg-black">
+          <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-[#C44341] bg-black shrink-0">
             <Image
               src="/images/logo.webp"
               alt={`${profile.site.name} Logo`}
@@ -83,20 +119,20 @@ export default function Header({ profile }: HeaderProps) {
           </div>
           <div className="flex flex-col">
             <span
-              className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase leading-none group-hover:text-[#C44341] transition-colors"
+              className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase leading-none group-hover:text-[#C44341] transition-colors whitespace-nowrap"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {profile.site.name}
             </span>
-            <span className="text-[10px] font-mono tracking-widest text-[#C44341] font-bold uppercase">
+            <span className="text-[10px] font-mono tracking-widest text-[#C44341] font-bold uppercase whitespace-nowrap">
               Bekasi • Est. {profile.site.founded}
             </span>
           </div>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-0.5 lg:gap-1.5" aria-label="Main Navigation">
-          {navLinks.map((link) => {
+        <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Main Navigation">
+          {primaryNavLinks.map((link) => {
             const isActive = isLinkActive(link.href);
             const isHashLink = link.href.includes("#");
 
@@ -105,7 +141,7 @@ export default function Header({ profile }: HeaderProps) {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer ${
+                  className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
                       ? "text-[#C44341] bg-white/5 border-b-2 border-[#C44341]"
                       : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
@@ -122,7 +158,7 @@ export default function Header({ profile }: HeaderProps) {
                 key={link.label}
                 href={link.href}
                 onClick={link.href === "#home" ? handleHomeClick : undefined}
-                className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer ${
+                className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
                     ? "text-[#C44341] bg-white/5 border-b-2 border-[#C44341]"
                     : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
@@ -133,10 +169,89 @@ export default function Header({ profile }: HeaderProps) {
               </a>
             );
           })}
+
+          {/* Dropdown Lainnya */}
+          <div className="relative" ref={moreMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+              aria-expanded={isMoreMenuOpen}
+              aria-haspopup="menu"
+              className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+                isMoreActive || isMoreMenuOpen
+                  ? "text-[#C44341] bg-white/5"
+                  : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+              }`}
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              <span>Lainnya</span>
+              <svg
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  isMoreMenuOpen ? "rotate-180" : ""
+                }`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2.5}
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+
+            {isMoreMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-52 rounded-xl bg-[#12141A]/95 backdrop-blur-xl border border-white/15 shadow-2xl py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+              >
+                {moreNavLinks.map((item) => {
+                  const isActive = isLinkActive(item.href);
+                  const isHashLink = item.href.includes("#");
+
+                  if (!isHashLink) {
+                    return (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        onClick={handleNavClick}
+                        role="menuitem"
+                        className={`flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+                          isActive
+                            ? "text-[#C44341] bg-white/10"
+                            : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                        }`}
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        <span className="text-sm">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <a
+                      key={item.label}
+                      href={item.href}
+                      onClick={handleNavClick}
+                      role="menuitem"
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5 transition-colors"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      <span className="text-sm">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </nav>
 
         {/* Desktop Right: Social + CTA */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
           {/* Instagram */}
           {profile.social.instagram.url && (
             <a
@@ -170,7 +285,7 @@ export default function Header({ profile }: HeaderProps) {
           {/* CTA Button */}
           <a
             href={isHomePage ? "#join" : "/#join"}
-            className="inline-flex items-center justify-center px-4 py-2 text-xs font-bold uppercase tracking-wider bg-[#C44341] hover:bg-[#A93434] text-white rounded-sm transition-colors shadow-xs"
+            className="inline-flex items-center justify-center px-4 py-2 text-xs font-bold uppercase tracking-wider bg-[#C44341] hover:bg-[#A93434] text-white rounded-sm transition-colors shadow-xs whitespace-nowrap shrink-0"
             style={{ fontFamily: "var(--font-display)" }}
           >
             Gabung Gowes
@@ -199,7 +314,7 @@ export default function Header({ profile }: HeaderProps) {
       {isMobileMenuOpen && (
         <div className="md:hidden bg-black/95 backdrop-blur-xl border-b border-white/10 px-4 pt-2 pb-6 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
           <nav className="flex flex-col space-y-1">
-            {navLinks.map((link) => {
+            {allMobileNavLinks.map((link) => {
               const isActive = isLinkActive(link.href);
               const isHashLink = link.href.includes("#");
 

@@ -18,6 +18,8 @@ import {
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { MerchandiseOrder } from "@/types/merchandise";
 import { getMerchandiseOrders } from "@/lib/merchandiseService";
+import { FeedbackItem } from "@/types/feedback";
+import { getFeedbacks } from "@/lib/feedbackService";
 
 import AdminLoginForm from "@/components/admin/AdminLoginForm";
 import AdminHeader from "@/components/admin/AdminHeader";
@@ -28,6 +30,7 @@ import SettingsAdminTab from "@/components/admin/SettingsAdminTab";
 import MerchandiseAdminTab from "@/components/admin/MerchandiseAdminTab";
 import MediaUploadAdminTab from "@/components/admin/MediaUploadAdminTab";
 import PinsAdminTab from "@/components/admin/PinsAdminTab";
+import FeedbackAdminTab from "@/components/admin/FeedbackAdminTab";
 import { AdminTabId, AdminSessionInfo } from "@/types/admin";
 
 export default function AdminDashboardPage() {
@@ -40,6 +43,7 @@ export default function AdminDashboardPage() {
   // Data States
   const [events, setEvents] = useState<EventItem[]>([]);
   const [merchOrders, setMerchOrders] = useState<MerchandiseOrder[]>([]);
+  const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
   const [dailyStats, setDailyStats] = useState<DailyStat[]>([]);
   const [totalVisitorsAllTime, setTotalVisitorsAllTime] = useState(0);
   const [totalJoinsAllTime, setTotalJoinsAllTime] = useState(0);
@@ -159,6 +163,14 @@ export default function AdminDashboardPage() {
         setMerchOrders(orderList);
       } catch (e) {
         console.warn("Gagal memuat merchandise orders:", e);
+      }
+
+      // 1c. Fetch Kritik & Saran
+      try {
+        const feedbackList = await getFeedbacks();
+        setFeedbacks(feedbackList);
+      } catch (e) {
+        console.warn("Gagal memuat kritik & saran:", e);
       }
 
       // 2. Fetch Visitor Counters
@@ -563,6 +575,25 @@ export default function AdminDashboardPage() {
             </button>
           )}
 
+          {allowedTabs.includes("feedback") && (
+            <button
+              onClick={() => setActiveTab("feedback")}
+              className={`px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${
+                activeTab === "feedback"
+                  ? "border-[#C44341] text-white bg-white/5 rounded-t-xl"
+                  : "border-transparent text-gray-400 hover:text-white"
+              }`}
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              <span>💬 Kritik & Saran ({feedbacks.length})</span>
+              {feedbacks.some((f) => f.status === "unread") && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#C44341] text-white text-[10px] font-mono leading-none">
+                  {feedbacks.filter((f) => f.status === "unread").length} baru
+                </span>
+              )}
+            </button>
+          )}
+
           {allowedTabs.includes("settings") && (
             <button
               onClick={() => setActiveTab("settings")}
@@ -652,6 +683,14 @@ export default function AdminDashboardPage() {
         {activeTab === "merchandise" && allowedTabs.includes("merchandise") && (
           <MerchandiseAdminTab
             orders={merchOrders}
+            onRefresh={fetchAllDashboardData}
+          />
+        )}
+
+        {/* TAB 5b: Kritik & Saran */}
+        {activeTab === "feedback" && allowedTabs.includes("feedback") && (
+          <FeedbackAdminTab
+            feedbacks={feedbacks}
             onRefresh={fetchAllDashboardData}
           />
         )}

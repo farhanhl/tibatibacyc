@@ -145,6 +145,18 @@ export default function Footer({ profile }: FooterProps) {
                   </span>
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/kritik-saran"
+                  className={`transition-colors ${
+                    pathname === "/kritik-saran"
+                      ? "text-[#C44341] font-semibold"
+                      : "text-[#868B96] hover:text-[#C44341]"
+                  }`}
+                >
+                  Kritik & Saran
+                </Link>
+              </li>
             </ul>
           </div>
 
