@@ -127,9 +127,6 @@ export default function FeedbackForm() {
             disabled={isSubmitting}
             className="w-full px-4 py-3 bg-black/50 border border-white/20 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#C44341] focus:ring-1 focus:ring-[#C44341] transition-all text-base sm:text-sm font-sans disabled:opacity-50 resize-y"
           />
-          <p className="text-[11px] font-mono text-gray-500">
-            Masukan bersifat anonim dan akan langsung masuk ke dashboard admin komunitas.
-          </p>
         </div>
 
         {/* Submit Button */}
@@ -146,8 +143,7 @@ export default function FeedbackForm() {
             </>
           ) : (
             <>
-              <span>📩</span>
-              <span>Kirim Kritik & Saran</span>
+              <span>Kirim</span>
             </>
           )}
         </button>
