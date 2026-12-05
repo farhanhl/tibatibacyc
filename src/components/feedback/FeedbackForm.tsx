@@ -45,7 +45,7 @@ export default function FeedbackForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
         keepalive: true,
-      }).catch(() => {});
+      }).catch(() => { });
 
       setIsSuccess(true);
       setPesan("");
@@ -109,39 +109,13 @@ export default function FeedbackForm() {
             <span>{error}</span>
           </div>
         )}
-
-        {/* Kategori */}
-        <div className="space-y-2">
-          <label className="block text-xs font-mono font-bold uppercase tracking-wider text-gray-300">
-            Kategori Masukan <span className="text-[#C44341]">*</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setKategori(cat.id)}
-                disabled={isSubmitting}
-                className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 ${
-                  kategori === cat.id
-                    ? "bg-[#C44341] border-[#C44341] text-white shadow-lg shadow-[#C44341]/30 font-bold"
-                    : "bg-black/50 border-white/20 text-gray-300 hover:text-white hover:border-white/40"
-                }`}
-              >
-                <span>{cat.icon}</span>
-                <span>{cat.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Pesan */}
         <div className="space-y-1.5">
           <label
             htmlFor="feedback-pesan"
             className="block text-xs font-mono font-bold uppercase tracking-wider text-gray-300"
           >
-            Kritik, Saran, atau Ide Rute <span className="text-[#C44341]">*</span>
+            Masukan <span className="text-[#C44341]">*</span>
           </label>
           <textarea
             id="feedback-pesan"
