@@ -44,10 +44,6 @@ export default function KritikSaranPage() {
             >
               KRITIK & <span className="text-[#C44341]">SARAN</span>
             </h1>
-
-            <p className="text-sm sm:text-base text-gray-300 max-w-xl mx-auto leading-relaxed">
-              Punya masukan soal rute gowes, titik kumpul, waktu riding, atau ide kegiatan bareng? Tulis di bawah ya, masukan bersifat anonim!
-            </p>
           </div>
 
           {/* Feedback Form */}

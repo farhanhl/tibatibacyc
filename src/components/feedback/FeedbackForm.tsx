@@ -121,7 +121,6 @@ export default function FeedbackForm() {
             id="feedback-pesan"
             rows={5}
             required
-            placeholder="Tulis masukan kamu secara jujur dan membangun untuk komunitas Tiba-Tiba Cycling..."
             value={pesan}
             onChange={(e) => setPesan(e.target.value)}
             disabled={isSubmitting}
