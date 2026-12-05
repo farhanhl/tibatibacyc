@@ -54,9 +54,9 @@ export default function Header({ profile }: HeaderProps) {
   ];
 
   const moreNavLinks = [
-    { label: "Cuaca Gowes", href: isHomePage ? "#cuaca" : "/#cuaca", icon: "🌤️" },
-    { label: "Twibbon", href: "/twibbon", icon: "🖼️" },
-    { label: "Kritik & Saran", href: "/kritik-saran", icon: "💬" },
+    { label: "Cuaca Gowes", href: isHomePage ? "#cuaca" : "/#cuaca" },
+    { label: "Twibbon", href: "/twibbon" },
+    { label: "Kritik & Saran", href: "/kritik-saran" },
   ];
 
   const allMobileNavLinks = [
@@ -94,11 +94,10 @@ export default function Header({ profile }: HeaderProps) {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-300 ${
-        isScrolled
-          ? "bg-black/80 backdrop-blur-md shadow-2xl border-b border-white/10"
-          : "bg-black/50 backdrop-blur-md border-b border-white/10"
-      }`}
+      className={`sticky top-0 z-40 w-full transition-all duration-300 ${isScrolled
+        ? "bg-black/80 backdrop-blur-md shadow-2xl border-b border-white/10"
+        : "bg-black/50 backdrop-blur-md border-b border-white/10"
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* Brand Logo & Name */}
@@ -141,11 +140,10 @@ export default function Header({ profile }: HeaderProps) {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? "text-[#C44341] bg-white/5 border-b-2 border-[#C44341]"
-                      : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
-                  }`}
+                  className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${isActive
+                    ? "text-[#C44341] bg-white/5 border-b-2 border-[#C44341]"
+                    : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                    }`}
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   {link.label}
@@ -158,11 +156,10 @@ export default function Header({ profile }: HeaderProps) {
                 key={link.label}
                 href={link.href}
                 onClick={link.href === "#home" ? handleHomeClick : undefined}
-                className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? "text-[#C44341] bg-white/5 border-b-2 border-[#C44341]"
-                    : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
-                }`}
+                className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${isActive
+                  ? "text-[#C44341] bg-white/5 border-b-2 border-[#C44341]"
+                  : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                  }`}
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {link.label}
@@ -177,18 +174,16 @@ export default function Header({ profile }: HeaderProps) {
               onClick={() => setIsMoreMenuOpen((prev) => !prev)}
               aria-expanded={isMoreMenuOpen}
               aria-haspopup="menu"
-              className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
-                isMoreActive || isMoreMenuOpen
-                  ? "text-[#C44341] bg-white/5"
-                  : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
-              }`}
+              className={`px-2.5 lg:px-3 py-2 text-xs lg:text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${isMoreActive || isMoreMenuOpen
+                ? "text-[#C44341] bg-white/5"
+                : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                }`}
               style={{ fontFamily: "var(--font-display)" }}
             >
               <span>Lainnya</span>
               <svg
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                  isMoreMenuOpen ? "rotate-180" : ""
-                }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${isMoreMenuOpen ? "rotate-180" : ""
+                  }`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -218,14 +213,12 @@ export default function Header({ profile }: HeaderProps) {
                         href={item.href}
                         onClick={handleNavClick}
                         role="menuitem"
-                        className={`flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
-                          isActive
-                            ? "text-[#C44341] bg-white/10"
-                            : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
-                        }`}
+                        className={`flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${isActive
+                          ? "text-[#C44341] bg-white/10"
+                          : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                          }`}
                         style={{ fontFamily: "var(--font-display)" }}
                       >
-                        <span className="text-sm">{item.icon}</span>
                         <span>{item.label}</span>
                       </Link>
                     );
@@ -240,7 +233,6 @@ export default function Header({ profile }: HeaderProps) {
                       className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5 transition-colors"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
-                      <span className="text-sm">{item.icon}</span>
                       <span>{item.label}</span>
                     </a>
                   );
@@ -324,11 +316,10 @@ export default function Header({ profile }: HeaderProps) {
                     key={link.label}
                     href={link.href}
                     onClick={handleNavClick}
-                    className={`px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer ${
-                      isActive
-                        ? "text-[#C44341] bg-white/10"
-                        : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
-                    }`}
+                    className={`px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer ${isActive
+                      ? "text-[#C44341] bg-white/10"
+                      : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                      }`}
                     style={{ fontFamily: "var(--font-display)" }}
                   >
                     {link.label}
@@ -341,11 +332,10 @@ export default function Header({ profile }: HeaderProps) {
                   key={link.label}
                   href={link.href}
                   onClick={link.href === "#home" ? handleHomeClick : handleNavClick}
-                  className={`px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer ${
-                    isActive
-                      ? "text-[#C44341] bg-white/10"
-                      : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
-                  }`}
+                  className={`px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer ${isActive
+                    ? "text-[#C44341] bg-white/10"
+                    : "text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                    }`}
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   {link.label}
