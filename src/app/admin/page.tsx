@@ -575,7 +575,7 @@ export default function AdminDashboardPage() {
             </button>
           )}
 
-          {allowedTabs.includes("feedback") && (
+          {(isSuper || allowedTabs.includes("feedback")) && (
             <button
               onClick={() => setActiveTab("feedback")}
               className={`px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${
@@ -688,7 +688,7 @@ export default function AdminDashboardPage() {
         )}
 
         {/* TAB 5b: Kritik & Saran */}
-        {activeTab === "feedback" && allowedTabs.includes("feedback") && (
+        {activeTab === "feedback" && (isSuper || allowedTabs.includes("feedback")) && (
           <FeedbackAdminTab
             feedbacks={feedbacks}
             onRefresh={fetchAllDashboardData}

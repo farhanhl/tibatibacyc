@@ -10,6 +10,7 @@ export const ALL_ADMIN_TABS: AdminTabId[] = [
   "events",
   "media",
   "merchandise",
+  "feedback",
   "settings",
   "pins",
 ];
