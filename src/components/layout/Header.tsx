@@ -49,21 +49,19 @@ export default function Header({ profile }: HeaderProps) {
     { label: "Home", href: isHomePage ? "#home" : "/" },
     { label: "Tentang", href: isHomePage ? "#about" : "/#about" },
     { label: "Kegiatan", href: isHomePage ? "#events" : "/#events" },
-    { label: "Dokumentasi", href: "/dokumentasi" },
     { label: "Peta Rute", href: isHomePage ? "#route-map" : "/#route-map" },
+    { label: "Cuaca Gowes", href: isHomePage ? "#cuaca" : "/#cuaca" },
   ];
 
   const moreNavLinks = [
-    { label: "Cuaca Gowes", href: isHomePage ? "#cuaca" : "/#cuaca" },
+    { label: "Dokumentasi", href: "/dokumentasi" },
     { label: "Twibbon", href: "/twibbon" },
     { label: "Kritik & Saran", href: "/kritik-saran" },
   ];
 
   const allMobileNavLinks = [
     ...primaryNavLinks,
-    { label: "Cuaca", href: isHomePage ? "#cuaca" : "/#cuaca" },
-    { label: "Twibbon", href: "/twibbon" },
-    { label: "Kritik & Saran", href: "/kritik-saran" },
+    ...moreNavLinks,
   ];
 
   const isLinkActive = (href: string) => {
@@ -94,9 +92,9 @@ export default function Header({ profile }: HeaderProps) {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-300 ${isScrolled
-        ? "bg-black/80 backdrop-blur-md shadow-2xl border-b border-white/10"
-        : "bg-black/50 backdrop-blur-md border-b border-white/10"
+      className={`sticky top-0 z-50 w-full transition-all duration-300 ${isScrolled
+        ? "bg-black/95 backdrop-blur-md shadow-2xl border-b border-white/15"
+        : "bg-black/75 backdrop-blur-md border-b border-white/10"
         }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
@@ -200,7 +198,7 @@ export default function Header({ profile }: HeaderProps) {
             {isMoreMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-52 rounded-xl bg-[#12141A]/95 backdrop-blur-xl border border-white/15 shadow-2xl py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+                className="absolute right-0 mt-2 w-52 rounded-xl bg-[#12141A] border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
               >
                 {moreNavLinks.map((item) => {
                   const isActive = isLinkActive(item.href);
