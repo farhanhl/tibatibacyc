@@ -13,13 +13,6 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#039;");
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  saran: "💡 Saran",
-  kritik: "📝 Kritik",
-  ide_rute: "🗺️ Ide Rute Gowes",
-  lainnya: "💬 Lainnya",
-};
-
 export async function POST(req: NextRequest) {
   try {
     let body: Record<string, unknown> = {};
@@ -32,7 +25,6 @@ export async function POST(req: NextRequest) {
       body = {};
     }
 
-    const kategori = typeof body.kategori === "string" ? body.kategori.trim() : "saran";
     const pesan = typeof body.pesan === "string" ? body.pesan.trim() : "";
 
     if (!pesan) {
@@ -43,11 +35,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { formattedDate } = getJakartaDateInfo();
-    const categoryLabel = CATEGORY_LABELS[kategori] || CATEGORY_LABELS.lainnya;
 
     const messageText =
       `💬 <b>Kritik & Saran Baru Masuk!</b>\n\n` +
-      `🏷️ <b>Kategori:</b> ${escapeHtml(categoryLabel)}\n` +
       `📝 <b>Pesan:</b>\n${escapeHtml(pesan)}\n\n` +
       `📅 <b>Tanggal:</b> ${formattedDate}`;
 

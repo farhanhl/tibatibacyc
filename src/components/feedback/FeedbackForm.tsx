@@ -2,18 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { FeedbackCategory } from "@/types/feedback";
 import { saveFeedback } from "@/lib/feedbackService";
 
-const CATEGORIES: { id: FeedbackCategory; label: string; icon: string }[] = [
-  { id: "saran", label: "Saran", icon: "💡" },
-  { id: "kritik", label: "Kritik", icon: "📝" },
-  { id: "ide_rute", label: "Ide Rute Gowes", icon: "🗺️" },
-  { id: "lainnya", label: "Lainnya", icon: "💬" },
-];
-
 export default function FeedbackForm() {
-  const [kategori, setKategori] = useState<FeedbackCategory>("saran");
   const [pesan, setPesan] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +24,6 @@ export default function FeedbackForm() {
 
     try {
       const payload = {
-        kategori,
         pesan: trimmedPesan,
       };
 
@@ -49,7 +39,6 @@ export default function FeedbackForm() {
 
       setIsSuccess(true);
       setPesan("");
-      setKategori("saran");
     } catch (err) {
       console.error("Gagal mengirim kritik dan saran:", err);
       setError("Terjadi kesalahan saat menyimpan masukan. Silakan coba lagi.");

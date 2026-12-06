@@ -1,35 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { FeedbackCategory, FeedbackItem, FeedbackStatus } from "@/types/feedback";
+import { FeedbackItem, FeedbackStatus } from "@/types/feedback";
 import { updateFeedbackStatus, deleteFeedback } from "@/lib/feedbackService";
 
 interface FeedbackAdminTabProps {
   feedbacks: FeedbackItem[];
   onRefresh: () => Promise<void> | void;
 }
-
-const CATEGORY_META: Record<
-  FeedbackCategory,
-  { label: string; badgeClass: string }
-> = {
-  saran: {
-    label: "💡 Saran",
-    badgeClass: "bg-sky-500/15 border-sky-500/35 text-sky-300",
-  },
-  kritik: {
-    label: "📝 Kritik",
-    badgeClass: "bg-amber-500/15 border-amber-500/35 text-amber-300",
-  },
-  ide_rute: {
-    label: "🗺️ Ide Rute",
-    badgeClass: "bg-emerald-500/15 border-emerald-500/35 text-emerald-300",
-  },
-  lainnya: {
-    label: "💬 Lainnya",
-    badgeClass: "bg-white/10 border-white/20 text-gray-300",
-  },
-};
 
 const STATUS_META: Record<
   FeedbackStatus,
@@ -55,7 +33,6 @@ export default function FeedbackAdminTab({
 }: FeedbackAdminTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | FeedbackStatus>("all");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | FeedbackCategory>("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [notification, setNotification] = useState<{
     type: "success" | "error";
@@ -88,10 +65,7 @@ export default function FeedbackAdminTab({
     const matchesStatus =
       statusFilter === "all" ? true : item.status === statusFilter;
 
-    const matchesCategory =
-      categoryFilter === "all" ? true : item.kategori === categoryFilter;
-
-    return matchesSearch && matchesStatus && matchesCategory;
+    return matchesSearch && matchesStatus;
   });
 
   const handleStatusChange = async (
@@ -227,28 +201,14 @@ export default function FeedbackAdminTab({
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-        <div className="flex-1 flex flex-col sm:flex-row gap-3">
+        <div className="flex-1">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari isi kritik atau saran..."
-            className="flex-1 px-4 py-2.5 rounded-xl bg-black/60 border border-white/15 focus:border-[#C44341] text-white text-xs font-mono placeholder:text-gray-500 outline-none"
+            className="w-full px-4 py-2.5 rounded-xl bg-black/60 border border-white/15 focus:border-[#C44341] text-white text-xs font-mono placeholder:text-gray-500 outline-none"
           />
-
-          <select
-            value={categoryFilter}
-            onChange={(e) =>
-              setCategoryFilter(e.target.value as "all" | FeedbackCategory)
-            }
-            className="px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 focus:border-[#C44341] text-white text-xs font-mono outline-none cursor-pointer"
-          >
-            <option value="all">Semua Kategori</option>
-            <option value="saran">💡 Saran</option>
-            <option value="kritik">📝 Kritik</option>
-            <option value="ide_rute">🗺️ Ide Rute</option>
-            <option value="lainnya">💬 Lainnya</option>
-          </select>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -302,8 +262,6 @@ export default function FeedbackAdminTab({
         ) : (
           <div className="divide-y divide-white/10">
             {filteredFeedbacks.map((item) => {
-              const catMeta =
-                CATEGORY_META[item.kategori] || CATEGORY_META.lainnya;
               const statMeta =
                 STATUS_META[item.status] || STATUS_META.unread;
               const isBusy = updatingId === item.id;
@@ -320,11 +278,6 @@ export default function FeedbackAdminTab({
                   {/* Top Meta Row */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${catMeta.badgeClass}`}
-                      >
-                        {catMeta.label}
-                      </span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${statMeta.badgeClass}`}
                       >

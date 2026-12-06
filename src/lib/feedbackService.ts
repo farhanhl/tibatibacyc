@@ -22,7 +22,6 @@ export async function saveFeedback(
 ): Promise<string> {
   const feedbacksRef = collection(db, FEEDBACKS_COLLECTION);
   const docRef = await addDoc(feedbacksRef, {
-    kategori: data.kategori || "saran",
     pesan: data.pesan.trim(),
     status: "unread",
     createdAt: new Date().toISOString(),
