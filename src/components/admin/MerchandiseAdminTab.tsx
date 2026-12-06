@@ -31,7 +31,7 @@ export default function MerchandiseAdminTab({
 }: MerchandiseAdminTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
-    "all" | "pending" | "confirmed" | "completed" | "cancelled"
+    "all" | "pending" | "confirmed" | "completed" | "cancelled" | "unpaid" | "paid_off"
   >("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
@@ -83,15 +83,35 @@ export default function MerchandiseAdminTab({
   }, [isFormModalOpen, isSavingEdit]);
 
   // Perhitungan Statistik
-  const totalOrders = orders.length;
-  const totalPcs = orders.reduce((sum, o) => sum + (o.qty || 1), 0);
-  const totalNominal = orders.reduce((sum, o) => sum + (o.totalHarga || 0), 0);
-  const totalPaid = orders.reduce((sum, o) => sum + (o.sudahBayar || 0), 0);
+  const activeOrders = orders.filter((o) => o.status !== "cancelled");
+  const totalOrders = activeOrders.length;
+  const totalPcs = activeOrders.reduce((sum, o) => sum + (o.qty || 1), 0);
+  const totalNominal = activeOrders.reduce((sum, o) => sum + (o.totalHarga || 0), 0);
+  const totalPaid = activeOrders.reduce((sum, o) => sum + (o.sudahBayar || 0), 0);
+  const totalRemaining = activeOrders.reduce(
+    (sum, o) => sum + Math.max(0, (o.totalHarga || 0) - (o.sudahBayar || 0)),
+    0
+  );
 
-  const totalConfirmed = orders
+  const paidOffOrders = activeOrders.filter(
+    (o) => (o.sudahBayar || 0) >= (o.totalHarga || 0) && (o.totalHarga || 0) > 0
+  );
+  const partialPaidOrders = activeOrders.filter(
+    (o) => (o.sudahBayar || 0) > 0 && (o.sudahBayar || 0) < (o.totalHarga || 0)
+  );
+  const unpaidOrders = activeOrders.filter(
+    (o) => (o.sudahBayar || 0) <= 0 && (o.totalHarga || 0) > 0
+  );
+  const underpaidOrders = activeOrders.filter(
+    (o) => (o.sudahBayar || 0) < (o.totalHarga || 0)
+  );
+  const paymentProgressPercent =
+    totalNominal > 0 ? Math.min(100, Math.round((totalPaid / totalNominal) * 100)) : 0;
+
+  const totalConfirmed = activeOrders
     .filter((o) => o.status === "confirmed" || o.status === "completed")
     .reduce((sum, o) => sum + (o.qty || 1), 0);
-  const totalPending = orders
+  const totalPending = activeOrders
     .filter((o) => o.status === "pending")
     .reduce((sum, o) => sum + (o.qty || 1), 0);
 
@@ -147,7 +167,15 @@ export default function MerchandiseAdminTab({
       (o.id && o.id.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchesStatus =
-      statusFilter === "all" ? true : o.status === statusFilter;
+      statusFilter === "all"
+        ? true
+        : statusFilter === "unpaid"
+          ? o.status !== "cancelled" && (o.sudahBayar || 0) < (o.totalHarga || 0)
+          : statusFilter === "paid_off"
+            ? o.status !== "cancelled" &&
+              (o.sudahBayar || 0) >= (o.totalHarga || 0) &&
+              (o.totalHarga || 0) > 0
+            : o.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
@@ -457,8 +485,78 @@ export default function MerchandiseAdminTab({
             {formatCurrency(totalNominal)}
           </div>
           <p className="text-[11px] text-gray-400 font-mono">
-            Masuk: <span className="text-emerald-400 font-bold">{formatCurrency(totalPaid)}</span> • Sisa: {formatCurrency(Math.max(0, totalNominal - totalPaid))}
+            Masuk: <span className="text-emerald-400 font-bold">{formatCurrency(totalPaid)}</span> • Kurang: <span className="text-amber-300 font-bold">{formatCurrency(totalRemaining)}</span>
           </p>
+        </div>
+      </div>
+
+      {/* Ringkasan Pembayaran & Kurang Bayar */}
+      <div className="p-5 rounded-2xl bg-black/60 border border-white/15 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-base">💳</span>
+            <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-white">
+              Data Pembayaran, Sisa Uang &amp; Kurang Bayar
+            </h3>
+          </div>
+          <span className="text-xs font-mono text-emerald-400 font-bold">
+            {paymentProgressPercent}% Terbayar ({paidOffOrders.length}/{totalOrders} Lunas)
+          </span>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500"
+            style={{ width: `${paymentProgressPercent}%` }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-1">
+            <span className="text-[11px] font-mono text-emerald-300 uppercase block">
+              Sudah Terbayar (Uang Masuk)
+            </span>
+            <div
+              className="text-xl sm:text-2xl font-black text-emerald-400"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(totalPaid)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-300">
+              {paidOffOrders.length} Lunas • {partialPaidOrders.length} DP / Cicil
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-1">
+            <span className="text-[11px] font-mono text-amber-300 uppercase block">
+              Sisa / Kurang Bayar
+            </span>
+            <div
+              className="text-xl sm:text-2xl font-black text-amber-300"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(totalRemaining)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-300">
+              {underpaidOrders.length} Pesanan belum lunas ({unpaidOrders.length} belum bayar)
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-white/5 border border-white/15 space-y-1">
+            <span className="text-[11px] font-mono text-gray-400 uppercase block">
+              Total Tagihan Aktif
+            </span>
+            <div
+              className="text-xl sm:text-2xl font-black text-white"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(totalNominal)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-400">
+              Dari {totalOrders} pemesan aktif ({totalPcs} pcs)
+            </p>
+          </div>
         </div>
       </div>
 
@@ -513,6 +611,8 @@ export default function MerchandiseAdminTab({
           {(
             [
               { id: "all", label: "Semua" },
+              { id: "unpaid", label: `Kurang Bayar (${underpaidOrders.length})` },
+              { id: "paid_off", label: `Lunas (${paidOffOrders.length})` },
               { id: "pending", label: "Pending" },
               { id: "confirmed", label: "Terkonfirmasi" },
               { id: "completed", label: "Selesai" },
@@ -676,7 +776,7 @@ export default function MerchandiseAdminTab({
                               <span className="text-[10px] block text-gray-400">
                                 {isPaidOff
                                   ? "✓ Lunas"
-                                  : `Sisa ${formatCurrency(remaining)}`}
+                                  : `Kurang ${formatCurrency(remaining)}`}
                               </span>
                             </div>
                           );
