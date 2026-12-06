@@ -34,3 +34,10 @@ export interface SizeChartItem {
   panjang: number; // in cm
   lingkarDada: number; // in cm
 }
+
+export interface VendorPaymentData {
+  totalTagihanVendor: number;
+  sudahBayarVendor: number;
+  catatanVendor?: string;
+  updatedAt?: string;
+}

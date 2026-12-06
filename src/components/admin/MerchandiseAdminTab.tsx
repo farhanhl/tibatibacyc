@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { MerchandiseOrder, MerchandiseSize } from "@/types/merchandise";
+import {
+  MerchandiseOrder,
+  MerchandiseSize,
+  VendorPaymentData,
+} from "@/types/merchandise";
 import {
   saveMerchandiseOrder,
   updateMerchandiseOrderStatus,
   updateMerchandiseOrder,
   deleteMerchandiseOrder,
+  getVendorPaymentData,
+  saveVendorPaymentData,
 } from "@/lib/merchandiseService";
 
 interface MerchandiseAdminTabProps {
@@ -70,6 +76,27 @@ export default function MerchandiseAdminTab({
     catatan: "",
   });
 
+  // Vendor Payment State
+  const [vendorPayment, setVendorPayment] = useState<VendorPaymentData>({
+    totalTagihanVendor: 0,
+    sudahBayarVendor: 0,
+    catatanVendor: "",
+  });
+  const [isEditingVendor, setIsEditingVendor] = useState(false);
+  const [isSavingVendor, setIsSavingVendor] = useState(false);
+  const [vendorForm, setVendorForm] = useState<VendorPaymentData>({
+    totalTagihanVendor: 0,
+    sudahBayarVendor: 0,
+    catatanVendor: "",
+  });
+
+  useEffect(() => {
+    getVendorPaymentData().then((data) => {
+      setVendorPayment(data);
+      setVendorForm(data);
+    });
+  }, []);
+
   // Handle Escape key to close modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -107,6 +134,44 @@ export default function MerchandiseAdminTab({
   );
   const paymentProgressPercent =
     totalNominal > 0 ? Math.min(100, Math.round((totalPaid / totalNominal) * 100)) : 0;
+
+  // Perhitungan Pembayaran ke Vendor & Sisa Kas
+  const vendorTotal = vendorPayment.totalTagihanVendor || 0;
+  const vendorPaid = vendorPayment.sudahBayarVendor || 0;
+  const vendorRemaining = Math.max(0, vendorTotal - vendorPaid);
+  const cashRemaining = totalPaid - vendorPaid;
+  const vendorProgressPercent =
+    vendorTotal > 0 ? Math.min(100, Math.round((vendorPaid / vendorTotal) * 100)) : 0;
+
+  const handleSaveVendorPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingVendor(true);
+    try {
+      const updated: VendorPaymentData = {
+        totalTagihanVendor: Math.max(0, Number(vendorForm.totalTagihanVendor) || 0),
+        sudahBayarVendor: Math.max(0, Number(vendorForm.sudahBayarVendor) || 0),
+        catatanVendor: (vendorForm.catatanVendor || "").trim(),
+        updatedAt: new Date().toISOString(),
+      };
+      await saveVendorPaymentData(updated);
+      setVendorPayment(updated);
+      setVendorForm(updated);
+      setIsEditingVendor(false);
+      setNotification({
+        type: "success",
+        text: "Data pembayaran ke vendor berhasil disimpan!",
+      });
+      setTimeout(() => setNotification(null), 4000);
+    } catch (err) {
+      console.error("Gagal menyimpan data pembayaran vendor:", err);
+      setNotification({
+        type: "error",
+        text: "Gagal menyimpan data pembayaran vendor.",
+      });
+    } finally {
+      setIsSavingVendor(false);
+    }
+  };
 
   const totalConfirmed = activeOrders
     .filter((o) => o.status === "confirmed" || o.status === "completed")
@@ -558,6 +623,233 @@ export default function MerchandiseAdminTab({
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Data Pembayaran ke Vendor, Sisa Uang & Kurang Bayar */}
+      <div className="p-5 rounded-2xl bg-black/60 border border-white/15 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-base">🏭</span>
+            <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-white">
+              Pembayaran ke Vendor, Sisa Uang &amp; Kurang Bayar
+            </h3>
+          </div>
+          <div className="flex items-center gap-3">
+            {vendorTotal > 0 && (
+              <span className="text-xs font-mono text-sky-400 font-bold">
+                {vendorProgressPercent}% Terbayar ke Vendor
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setVendorForm(vendorPayment);
+                setIsEditingVendor((prev) => !prev);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#C44341] text-white text-xs font-mono font-bold transition-colors cursor-pointer"
+            >
+              {isEditingVendor ? "✕ Tutup" : "✏️ Input / Edit Bayar Vendor"}
+            </button>
+          </div>
+        </div>
+
+        {vendorTotal > 0 && (
+          <div className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-sky-500 to-sky-400 transition-all duration-500"
+              style={{ width: `${vendorProgressPercent}%` }}
+            />
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 space-y-1">
+            <span className="text-[11px] font-mono text-sky-300 uppercase block">
+              Sudah Terbayar ke Vendor
+            </span>
+            <div
+              className="text-xl sm:text-2xl font-black text-sky-400"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(vendorPaid)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-300">
+              Total yang sudah ditransfer ke vendor
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/25 space-y-1">
+            <span className="text-[11px] font-mono text-red-300 uppercase block">
+              Kurang Bayar ke Vendor
+            </span>
+            <div
+              className="text-xl sm:text-2xl font-black text-[#ff8a88]"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(vendorRemaining)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-300">
+              {vendorTotal === 0
+                ? "Atur total tagihan vendor dulu"
+                : vendorRemaining === 0
+                ? "✓ Sudah lunas ke vendor"
+                : `Dari total tagihan ${formatCurrency(vendorTotal)}`}
+            </p>
+          </div>
+
+          <div
+            className={`p-4 rounded-xl border space-y-1 ${
+              cashRemaining >= 0
+                ? "bg-emerald-500/10 border-emerald-500/25"
+                : "bg-amber-500/10 border-amber-500/25"
+            }`}
+          >
+            <span
+              className={`text-[11px] font-mono uppercase block ${
+                cashRemaining >= 0 ? "text-emerald-300" : "text-amber-300"
+              }`}
+            >
+              Sisa Uang (Kas Merch)
+            </span>
+            <div
+              className={`text-xl sm:text-2xl font-black ${
+                cashRemaining >= 0 ? "text-emerald-400" : "text-amber-300"
+              }`}
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(cashRemaining)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-300">
+              Uang masuk ({formatCurrency(totalPaid)}) - Bayar vendor
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-white/5 border border-white/15 space-y-1">
+            <span className="text-[11px] font-mono text-gray-400 uppercase block">
+              Total Tagihan Vendor
+            </span>
+            <div
+              className="text-xl sm:text-2xl font-black text-white"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(vendorTotal)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-400 truncate">
+              {vendorPayment.catatanVendor || "Belum ada catatan vendor"}
+            </p>
+          </div>
+        </div>
+
+        {isEditingVendor && (
+          <form
+            onSubmit={handleSaveVendorPayment}
+            className="p-4 rounded-xl bg-black/70 border border-white/15 space-y-4 font-mono"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-gray-300 block">
+                    Total Tagihan Vendor (Rp)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVendorForm((prev) => ({
+                        ...prev,
+                        totalTagihanVendor: totalNominal,
+                      }))
+                    }
+                    className="text-[10px] text-sky-400 hover:underline cursor-pointer"
+                  >
+                    Samakan Tagihan Member
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={vendorForm.totalTagihanVendor}
+                  onChange={(e) =>
+                    setVendorForm((prev) => ({
+                      ...prev,
+                      totalTagihanVendor: Math.max(0, Number(e.target.value) || 0),
+                    }))
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/20 focus:border-[#C44341] text-white text-xs outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-gray-300 block">
+                    Sudah Terbayar ke Vendor (Rp)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVendorForm((prev) => ({
+                        ...prev,
+                        sudahBayarVendor: prev.totalTagihanVendor,
+                      }))
+                    }
+                    className="text-[10px] text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    Set Lunas
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={vendorForm.sudahBayarVendor}
+                  onChange={(e) =>
+                    setVendorForm((prev) => ({
+                      ...prev,
+                      sudahBayarVendor: Math.max(0, Number(e.target.value) || 0),
+                    }))
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-sky-500/30 focus:border-sky-400 text-white text-xs outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-xs font-bold text-gray-300 block">
+                  Catatan Pembayaran Vendor (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={vendorForm.catatanVendor || ""}
+                  onChange={(e) =>
+                    setVendorForm((prev) => ({
+                      ...prev,
+                      catatanVendor: e.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: DP 1 Rp 1.000.000 (5 Des), Pelunasan nanti saat jadi..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/20 focus:border-[#C44341] text-white text-xs outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditingVendor(false)}
+                disabled={isSavingVendor}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-bold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingVendor}
+                className="px-4 py-2 rounded-xl bg-[#C44341] hover:bg-[#A93434] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isSavingVendor ? "Menyimpan..." : "💾 Simpan Data Vendor"}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Breakdown Ukuran Rompi */}

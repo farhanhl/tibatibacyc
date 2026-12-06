@@ -3,6 +3,8 @@ import {
   collection,
   addDoc,
   getDocs,
+  getDoc,
+  setDoc,
   doc,
   updateDoc,
   deleteDoc,
@@ -11,9 +13,11 @@ import {
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
-import { MerchandiseOrder } from "@/types/merchandise";
+import { MerchandiseOrder, VendorPaymentData } from "@/types/merchandise";
 
 const MERCHANDISE_ORDERS_COLLECTION = "merchandise_orders";
+const VENDOR_PAYMENT_COLLECTION = "merchandise_settings";
+const VENDOR_PAYMENT_DOC_ID = "vendor_payment";
 
 /**
  * Menyimpan data pesanan merchandise ke Firestore
@@ -125,6 +129,51 @@ export async function updateMerchandiseOrder(
 export async function deleteMerchandiseOrder(orderId: string): Promise<void> {
   const docRef = doc(db, MERCHANDISE_ORDERS_COLLECTION, orderId);
   await deleteDoc(docRef);
+}
+
+/**
+ * Mengambil data pembayaran ke vendor dari Firestore
+ */
+export async function getVendorPaymentData(): Promise<VendorPaymentData> {
+  try {
+    const docRef = doc(db, VENDOR_PAYMENT_COLLECTION, VENDOR_PAYMENT_DOC_ID);
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      return {
+        totalTagihanVendor: Number(data.totalTagihanVendor) || 0,
+        sudahBayarVendor: Number(data.sudahBayarVendor) || 0,
+        catatanVendor: typeof data.catatanVendor === "string" ? data.catatanVendor : "",
+        updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : undefined,
+      };
+    }
+  } catch (error) {
+    console.warn("Gagal mengambil data pembayaran vendor:", error);
+  }
+  return {
+    totalTagihanVendor: 0,
+    sudahBayarVendor: 0,
+    catatanVendor: "",
+  };
+}
+
+/**
+ * Menyimpan data pembayaran ke vendor ke Firestore
+ */
+export async function saveVendorPaymentData(
+  data: VendorPaymentData
+): Promise<void> {
+  const docRef = doc(db, VENDOR_PAYMENT_COLLECTION, VENDOR_PAYMENT_DOC_ID);
+  await setDoc(
+    docRef,
+    {
+      totalTagihanVendor: Math.max(0, Number(data.totalTagihanVendor) || 0),
+      sudahBayarVendor: Math.max(0, Number(data.sudahBayarVendor) || 0),
+      catatanVendor: (data.catatanVendor || "").trim(),
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
 }
 
 /**
