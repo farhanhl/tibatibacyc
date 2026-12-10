@@ -140,6 +140,7 @@ export default function MerchandiseAdminTab({
   const vendorPaid = vendorPayment.sudahBayarVendor || 0;
   const vendorRemaining = Math.max(0, vendorTotal - vendorPaid);
   const cashRemaining = totalPaid - vendorPaid;
+  const netCashAfterVendor = cashRemaining - vendorRemaining;
   const vendorProgressPercent =
     vendorTotal > 0 ? Math.min(100, Math.round((vendorPaid / vendorTotal) * 100)) : 0;
 
@@ -662,7 +663,7 @@ export default function MerchandiseAdminTab({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 space-y-1">
             <span className="text-[11px] font-mono text-sky-300 uppercase block">
               Sudah Terbayar ke Vendor
@@ -736,6 +737,33 @@ export default function MerchandiseAdminTab({
             </div>
             <p className="text-[11px] font-mono text-gray-400 truncate">
               {vendorPayment.catatanVendor || "Belum ada catatan vendor"}
+            </p>
+          </div>
+
+          <div
+            className={`p-4 rounded-xl border space-y-1 ${
+              netCashAfterVendor >= 0
+                ? "bg-emerald-500/10 border-emerald-500/25"
+                : "bg-amber-500/10 border-amber-500/25"
+            }`}
+          >
+            <span
+              className={`text-[11px] font-mono uppercase block ${
+                netCashAfterVendor >= 0 ? "text-emerald-300" : "text-amber-300"
+              }`}
+            >
+              Sisa Uang - Kurang Vendor
+            </span>
+            <div
+              className={`text-xl sm:text-2xl font-black ${
+                netCashAfterVendor >= 0 ? "text-emerald-400" : "text-amber-300"
+              }`}
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {formatCurrency(netCashAfterVendor)}
+            </div>
+            <p className="text-[11px] font-mono text-gray-300">
+              {formatCurrency(cashRemaining)} - {formatCurrency(vendorRemaining)}
             </p>
           </div>
         </div>
