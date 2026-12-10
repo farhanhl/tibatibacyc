@@ -136,7 +136,7 @@ export default function MerchandiseAdminTab({
     totalNominal > 0 ? Math.min(100, Math.round((totalPaid / totalNominal) * 100)) : 0;
 
   // Perhitungan Pembayaran ke Vendor & Sisa Kas
-  const vendorTotal = vendorPayment.totalTagihanVendor || 0;
+  const vendorTotal = totalNominal;
   const vendorPaid = vendorPayment.sudahBayarVendor || 0;
   const vendorRemaining = Math.max(0, vendorTotal - vendorPaid);
   const cashRemaining = totalPaid - vendorPaid;
@@ -149,7 +149,7 @@ export default function MerchandiseAdminTab({
     setIsSavingVendor(true);
     try {
       const updated: VendorPaymentData = {
-        totalTagihanVendor: Math.max(0, Number(vendorForm.totalTagihanVendor) || 0),
+        totalTagihanVendor: totalNominal,
         sudahBayarVendor: Math.max(0, Number(vendorForm.sudahBayarVendor) || 0),
         catatanVendor: (vendorForm.catatanVendor || "").trim(),
         updatedAt: new Date().toISOString(),
@@ -736,7 +736,8 @@ export default function MerchandiseAdminTab({
               {formatCurrency(vendorTotal)}
             </div>
             <p className="text-[11px] font-mono text-gray-400 truncate">
-              {vendorPayment.catatanVendor || "Belum ada catatan vendor"}
+              {vendorPayment.catatanVendor ||
+                `Otomatis dari ${totalOrders} pesanan (${totalPcs} pcs)`}
             </p>
           </div>
 
@@ -777,33 +778,18 @@ export default function MerchandiseAdminTab({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-gray-300 block">
-                    Total Tagihan Vendor (Rp)
+                    Total Tagihan Vendor (Otomatis)
                   </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVendorForm((prev) => ({
-                        ...prev,
-                        totalTagihanVendor: totalNominal,
-                      }))
-                    }
-                    className="text-[10px] text-sky-400 hover:underline cursor-pointer"
-                  >
-                    Samakan Tagihan Member
-                  </button>
+                  <span className="text-[10px] text-emerald-400">
+                    Fix dari total pesanan
+                  </span>
                 </div>
                 <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={vendorForm.totalTagihanVendor}
-                  onChange={(e) =>
-                    setVendorForm((prev) => ({
-                      ...prev,
-                      totalTagihanVendor: Math.max(0, Number(e.target.value) || 0),
-                    }))
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/20 focus:border-[#C44341] text-white text-xs outline-none"
+                  type="text"
+                  readOnly
+                  disabled
+                  value={formatCurrency(vendorTotal)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-300 font-bold text-xs outline-none cursor-not-allowed"
                 />
               </div>
 
@@ -817,7 +803,7 @@ export default function MerchandiseAdminTab({
                     onClick={() =>
                       setVendorForm((prev) => ({
                         ...prev,
-                        sudahBayarVendor: prev.totalTagihanVendor,
+                        sudahBayarVendor: vendorTotal,
                       }))
                     }
                     className="text-[10px] text-emerald-400 hover:underline cursor-pointer"
@@ -828,7 +814,7 @@ export default function MerchandiseAdminTab({
                 <input
                   type="number"
                   min={0}
-                  step={1000}
+                  step="any"
                   value={vendorForm.sudahBayarVendor}
                   onChange={(e) =>
                     setVendorForm((prev) => ({
