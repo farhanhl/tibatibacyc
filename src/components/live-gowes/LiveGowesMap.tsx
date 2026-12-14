@@ -10,6 +10,7 @@ import {
   NavigationRouteInfo,
 } from "@/types/liveGowes";
 import { calculateDistanceMeters, escapeHtml } from "@/lib/liveGowesService";
+import { GANG_TERRITORIES, findTerritoryAtPoint } from "@/lib/gangTerritories";
 
 export type LiveMapStyle = "gtav" | "satellite" | "light";
 
@@ -28,6 +29,7 @@ interface LiveGowesMapProps {
   navTarget: NavigationTarget;
   navRoute: NavigationRouteInfo | null;
   mapStyle: LiveMapStyle;
+  showTerritories?: boolean;
   isFullscreen?: boolean;
   showNavbar?: boolean;
   isFollowingMe?: boolean;
@@ -65,6 +67,7 @@ export default function LiveGowesMap({
   navTarget,
   navRoute,
   mapStyle,
+  showTerritories = true,
   isFullscreen,
   showNavbar,
   isFollowingMe,
@@ -85,6 +88,7 @@ export default function LiveGowesMap({
   const destMarkerRef = useRef<L.Marker | null>(null);
   const navCasingPolylineRef = useRef<L.Polyline | null>(null);
   const navPolylineRef = useRef<L.Polyline | null>(null);
+  const territoryLayerGroupRef = useRef<L.LayerGroup | null>(null);
 
   const prevMyPosRef = useRef<{ lat: number; lng: number } | null>(null);
   const headingRef = useRef<number>(0);
@@ -130,6 +134,7 @@ export default function LiveGowesMap({
     });
 
     mapInstanceRef.current = map;
+    territoryLayerGroupRef.current = L.layerGroup().addTo(map);
     setMapReady(true);
 
     const invalidateTimer = setTimeout(() => {
@@ -150,8 +155,82 @@ export default function LiveGowesMap({
       destMarkerRef.current = null;
       navCasingPolylineRef.current = null;
       navPolylineRef.current = null;
+      territoryLayerGroupRef.current = null;
     };
   }, []);
+
+  // Render GTA San Andreas Gang Territory Zones (non-clickable, hover-only tooltip)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const group = territoryLayerGroupRef.current;
+    if (!map || !group || !mapReady) return;
+
+    group.clearLayers();
+    if (!showTerritories) return;
+
+    GANG_TERRITORIES.forEach((territory) => {
+      const poly = L.polygon(territory.polygon, {
+        color: territory.color,
+        weight: 2,
+        opacity: 0.78,
+        dashArray: "6, 6",
+        smoothFactor: 1.5,
+        lineJoin: "round",
+        fillColor: territory.color,
+        fillOpacity: 0.16,
+        interactive: false,
+      });
+
+      poly.addTo(group);
+      poly.bringToBack();
+    });
+
+    const hoverTooltip = L.tooltip({
+      direction: "top",
+      offset: [0, -10],
+      opacity: 0.95,
+      interactive: false,
+    });
+
+    const handleMouseMove = (e: L.LeafletMouseEvent) => {
+      const origEvent = e.originalEvent as PointerEvent | MouseEvent | undefined;
+      if (origEvent && "pointerType" in origEvent && origEvent.pointerType === "touch") {
+        return;
+      }
+      const matched = findTerritoryAtPoint(e.latlng.lat, e.latlng.lng);
+      if (matched) {
+        hoverTooltip
+          .setLatLng(e.latlng)
+          .setContent(
+            `<div style="font-family:monospace;font-size:11px;font-weight:700;color:#fff;background:#090b10;padding:3px 6px;border-left:3px solid ${matched.color};">
+              ${escapeHtml(matched.gangName)} • ${escapeHtml(matched.name)}
+            </div>`
+          );
+        if (!map.hasLayer(hoverTooltip)) {
+          hoverTooltip.addTo(map);
+        }
+      } else if (map.hasLayer(hoverTooltip)) {
+        map.removeLayer(hoverTooltip);
+      }
+    };
+
+    const handleMouseOut = () => {
+      if (map.hasLayer(hoverTooltip)) {
+        map.removeLayer(hoverTooltip);
+      }
+    };
+
+    map.on("mousemove", handleMouseMove);
+    map.on("mouseout", handleMouseOut);
+
+    return () => {
+      map.off("mousemove", handleMouseMove);
+      map.off("mouseout", handleMouseOut);
+      if (map.hasLayer(hoverTooltip)) {
+        map.removeLayer(hoverTooltip);
+      }
+    };
+  }, [showTerritories, mapReady]);
 
   // Swap tile layers cleanly when mapStyle changes
   useEffect(() => {

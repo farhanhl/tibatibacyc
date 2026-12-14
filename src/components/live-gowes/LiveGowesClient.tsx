@@ -22,6 +22,17 @@ import {
   getRiderColor,
   fetchNavigationRoute,
 } from "@/lib/liveGowesService";
+import {
+  GANG_TERRITORIES,
+  findTerritoryAtPoint,
+} from "@/lib/gangTerritories";
+import {
+  playGtaMenuTick,
+  playGtaWaypointSound,
+  playGtaClearSound,
+  playGtaTerritorySound,
+  playGtaMissionPassedSound,
+} from "@/lib/gtaAudio";
 
 import type { LiveMapStyle } from "./LiveGowesMap";
 
@@ -72,6 +83,8 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const [fitRouteNonce, setFitRouteNonce] = useState(0);
 
   const [mapStyle, setMapStyle] = useState<LiveMapStyle>("gtav");
+  const [showTerritories, setShowTerritories] = useState(true);
+  const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [isFollowingMe, setIsFollowingMe] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showNavbar, setShowNavbar] = useState(false);
@@ -101,6 +114,25 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const prevDestSigRef = useRef<string | null>(null);
   const hasAutoRoutedDestRef = useRef(false);
   const hasActiveDestinationRef = useRef(false);
+  const lastTerritoryIdRef = useRef<string | null>(null);
+  const hasArrivedDestRef = useRef<string | null>(null);
+
+  // Load saved sound preference
+  useEffect(() => {
+    try {
+      const savedSound = localStorage.getItem("tibatiba_live_sound");
+      if (savedSound === "0") {
+        setIsSoundEnabled(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const currentTerritory = useMemo(() => {
+    if (!myPosition) return null;
+    return findTerritoryAtPoint(myPosition.lat, myPosition.lng);
+  }, [myPosition]);
 
   useEffect(() => {
     hasJoinedRef.current = hasJoined;
@@ -340,6 +372,52 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   useEffect(() => {
     hasActiveDestinationRef.current = hasActiveDestination;
   }, [hasActiveDestination]);
+
+  // Notify + play GTA San Andreas chime when entering a gang territory
+  useEffect(() => {
+    if (!hasJoined || !currentTerritory) {
+      if (!currentTerritory) {
+        lastTerritoryIdRef.current = null;
+      }
+      return;
+    }
+
+    if (lastTerritoryIdRef.current !== currentTerritory.id) {
+      const isInitialEntry = lastTerritoryIdRef.current === null;
+      lastTerritoryIdRef.current = currentTerritory.id;
+      showToast(
+        `Wilayah ${currentTerritory.name} (${currentTerritory.gangName})`
+      );
+      if (!isInitialEntry && isSoundEnabled) {
+        playGtaTerritorySound();
+      }
+    }
+  }, [hasJoined, currentTerritory, isSoundEnabled, showToast]);
+
+  // Play Mission Passed chime when arriving within 50m of active destination
+  useEffect(() => {
+    if (!hasJoined || !myPosition || !hasActiveDestination || !destination) return;
+    const dist = calculateDistanceMeters(
+      myPosition.lat,
+      myPosition.lng,
+      destination.lat,
+      destination.lng
+    );
+    if (dist <= 50 && hasArrivedDestRef.current !== destination.name) {
+      hasArrivedDestRef.current = destination.name;
+      showToast(`DESTINASI TERCAPAI: ${destination.name}`);
+      if (isSoundEnabled) {
+        playGtaMissionPassedSound();
+      }
+    }
+  }, [
+    hasJoined,
+    myPosition,
+    hasActiveDestination,
+    destination,
+    isSoundEnabled,
+    showToast,
+  ]);
 
   // Release wake lock helper
   const releaseWakeLock = useCallback(async () => {
@@ -675,6 +753,7 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const handleSelectRider = useCallback(
     (rider: LiveRider) => {
       if (!myPosition) return;
+      if (isSoundEnabled) playGtaWaypointSound();
       setIsFollowingMe(false);
       setNavTarget({ type: "rider", riderId: rider.id });
       setIsRiderListOpen(false);
@@ -684,12 +763,13 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
         true
       );
     },
-    [myPosition, triggerRouteFetch]
+    [myPosition, isSoundEnabled, triggerRouteFetch]
   );
 
   // Tap destination pin or destination button -> route to destination
   const handleSelectDestination = useCallback(() => {
     if (!myPosition || !hasActiveDestination || !destination) return;
+    if (isSoundEnabled) playGtaWaypointSound();
     setIsFollowingMe(false);
     setNavTarget({ type: "destination" });
     setIsRiderListOpen(false);
@@ -698,7 +778,13 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
       { lat: destination.lat, lng: destination.lng },
       true
     );
-  }, [myPosition, hasActiveDestination, destination, triggerRouteFetch]);
+  }, [
+    myPosition,
+    hasActiveDestination,
+    destination,
+    isSoundEnabled,
+    triggerRouteFetch,
+  ]);
 
   // Current resolved target object
   const activeTrackedRider = useMemo(() => {
@@ -977,12 +1063,34 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
         : null;
 
   const handleCycleMapStyle = () => {
+    if (isSoundEnabled) playGtaMenuTick();
     setMapStyle((prev) =>
       prev === "gtav" ? "satellite" : prev === "satellite" ? "light" : "gtav"
     );
   };
 
+  const handleToggleTerritories = () => {
+    if (isSoundEnabled) playGtaMenuTick();
+    setShowTerritories((prev) => !prev);
+  };
+
+  const handleToggleSound = () => {
+    setIsSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("tibatiba_live_sound", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      if (next) {
+        playGtaMenuTick();
+      }
+      return next;
+    });
+  };
+
   const handleToggleFollow = () => {
+    if (isSoundEnabled) playGtaMenuTick();
     setIsFollowingMe((prev) => {
       const next = !prev;
       if (next && myPosition) {
@@ -1028,6 +1136,7 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
             navTarget={navTarget}
             navRoute={navRoute}
             mapStyle={mapStyle}
+            showTerritories={showTerritories}
             isFullscreen={isFullscreen}
             showNavbar={showNavbar}
             isFollowingMe={isFollowingMe}
@@ -1044,7 +1153,10 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
             <div className="pointer-events-auto flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setIsRiderListOpen((prev) => !prev)}
+                onClick={() => {
+                  if (isSoundEnabled) playGtaMenuTick();
+                  setIsRiderListOpen((prev) => !prev);
+                }}
                 className="px-3 py-2 rounded-[2px] bg-black/85 border border-white/25 hover:border-white text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg cursor-pointer transition-colors"
               >
                 <span
@@ -1113,6 +1225,32 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
                 className="px-2.5 py-2 rounded-[2px] bg-black/85 border border-white/25 hover:border-[#F5C518] text-white text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer"
               >
                 {mapStyleLabel}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTerritories}
+                title="Tampilkan / Sembunyikan Wilayah Geng"
+                className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer transition-colors ${
+                  showTerritories
+                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                    : "bg-black/85 border-white/25 hover:border-white text-gray-300"
+                }`}
+              >
+                Wilayah
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                title={isSoundEnabled ? "Matikan Efek Suara GTA" : "Nyalakan Efek Suara GTA"}
+                className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer transition-colors ${
+                  isSoundEnabled
+                    ? "bg-black/85 border-[#F5C518]/60 text-[#F5C518]"
+                    : "bg-black/85 border-white/25 text-gray-400"
+                }`}
+              >
+                {isSoundEnabled ? "Suara On" : "Mute"}
               </button>
 
               {myPosition && (
@@ -1299,6 +1437,32 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
                   );
                 })
               )}
+
+              {/* Legenda Wilayah Geng (GTA San Andreas Style) */}
+              <div className="pt-2 mt-2 border-t border-white/15 space-y-1.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-gray-400 font-bold block">
+                  Wilayah Geng (San Andreas)
+                </span>
+                <div className="grid grid-cols-1 gap-1">
+                  {GANG_TERRITORIES.map((t) => (
+                    <div
+                      key={t.id}
+                      className="flex items-center justify-between px-2 py-1.5 rounded-[2px] bg-white/5 border border-white/10 text-[10px] font-mono"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 shrink-0 border border-black"
+                          style={{ backgroundColor: t.color }}
+                        />
+                        <span className="text-white font-bold truncate">
+                          {t.gangName}
+                        </span>
+                      </div>
+                      <span className="text-gray-300 shrink-0">{t.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1337,6 +1501,25 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
                     : "Aktif"}
                 </span>
               </div>
+              {currentTerritory && (
+                <>
+                  <div className="w-px h-7 bg-white/15" />
+                  <div>
+                    <span className="text-[9px] uppercase tracking-wider text-gray-400 block">
+                      Wilayah
+                    </span>
+                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 inline-block border border-black"
+                        style={{ backgroundColor: currentTerritory.color }}
+                      />
+                      <span>
+                        {currentTerritory.name} ({currentTerritory.gangName})
+                      </span>
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1385,6 +1568,7 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
                 <button
                   type="button"
                   onClick={() => {
+                    if (isSoundEnabled) playGtaClearSound();
                     setNavTarget(null);
                     setNavRoute(null);
                   }}
