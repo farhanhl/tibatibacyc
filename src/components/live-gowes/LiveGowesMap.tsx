@@ -122,7 +122,7 @@ export default function LiveGowesMap({
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control
       .attribution({ position: "bottomleft", prefix: false })
-      .addAttribution("© OpenStreetMap • CARTO • Esri")
+      .addAttribution("© OpenStreetMap • Esri")
       .addTo(map);
 
     map.on("dragstart", () => {
@@ -165,10 +165,10 @@ export default function LiveGowesMap({
 
     if (mapStyle === "gtav") {
       const gtavBase = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
           maxZoom: 19,
-          subdomains: ["a", "b", "c", "d"],
+          subdomains: ["a", "b", "c"],
           className: "map-tiles-gtav",
         }
       ).addTo(map);
@@ -183,10 +183,9 @@ export default function LiveGowesMap({
         }
       ).addTo(map);
       const labelsOverlay = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
         {
           maxZoom: 19,
-          subdomains: ["a", "b", "c", "d"],
           opacity: 0.9,
         }
       ).addTo(map);
@@ -194,10 +193,10 @@ export default function LiveGowesMap({
       tileLayersRef.current = [satBase, labelsOverlay];
     } else {
       const lightBase = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
           maxZoom: 19,
-          subdomains: ["a", "b", "c", "d"],
+          subdomains: ["a", "b", "c"],
         }
       ).addTo(map);
       lightBase.bringToBack();

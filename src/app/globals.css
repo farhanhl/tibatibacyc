@@ -189,7 +189,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 /* GTA V Atlas & Tactical Satellite Tile Filters */
 .map-tiles-gtav {
-  filter: brightness(1.38) contrast(1.22) saturate(0.28) !important;
+  filter: invert(92%) hue-rotate(180deg) saturate(0.35) contrast(1.25) brightness(0.88) !important;
 }
 
 .map-tiles-gtav-sat {
