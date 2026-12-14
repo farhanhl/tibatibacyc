@@ -172,6 +172,31 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
             if (!hasActiveDestinationRef.current) {
               setFocusCommand({ lat, lng, zoom: 15, nonce: Date.now() });
             }
+
+            // Kirim log ke Telegram (sekali per sesi tab, tidak spam saat refresh)
+            let alreadyNotified = false;
+            try {
+              alreadyNotified =
+                sessionStorage.getItem("tibatiba_live_notified") === "1";
+              if (!alreadyNotified) {
+                sessionStorage.setItem("tibatiba_live_notified", "1");
+              }
+            } catch {
+              // ignore
+            }
+            if (!alreadyNotified) {
+              fetch("/api/live-gowes/notify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: cleanName,
+                  lat,
+                  lng,
+                  accuracy: acc,
+                  riderId: activeId,
+                }),
+              }).catch(() => {});
+            }
           } catch (err) {
             console.error("Gagal bergabung live gowes:", err);
             setGpsError(
@@ -553,6 +578,7 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
     setShowNavbar(false);
     try {
       sessionStorage.setItem("tibatiba_live_exited", "1");
+      sessionStorage.removeItem("tibatiba_live_notified");
     } catch {
       // ignore
     }
