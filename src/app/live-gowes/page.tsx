@@ -4,18 +4,45 @@ import profileData from "@/data/profile.json";
 import { ProfileData } from "@/types/profile";
 
 const profile = profileData as ProfileData;
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL &&
+  !process.env.NEXT_PUBLIC_SITE_URL.includes("localhost")
+    ? process.env.NEXT_PUBLIC_SITE_URL
+    : "https://www.tibatibacyc.my.id";
 
 export const metadata: Metadata = {
-  title: `Live Gowes Bareng — ${profile.site.name} Bekasi`,
-  description: `Pantau lokasi teman gowes ${profile.site.name} Bekasi secara real-time di peta, arahkan jalur antar rider, dan menuju destinasi gowes komunitas.`,
+  metadataBase: new URL(SITE_URL),
+  title: `📍 Live Gowes Bareng — ${profile.site.name} Bekasi`,
+  description:
+    "Pantau posisi teman gowes Tiba-Tiba Cycling Bekasi secara real-time di peta! Cukup isi nama & aktifkan GPS — tap rider untuk arahkan jalur atau langsung navigasi ke destinasi gowes.",
   openGraph: {
-    title: `Live Gowes Bareng — ${profile.site.name}`,
-    description: `Live tracking lokasi pesepeda ${profile.site.name} Bekasi lengkap dengan navigasi antar rider & destinasi gowes.`,
-    url: "https://www.tibatibacyc.my.id/live-gowes",
-    siteName: profile.site.name,
+    type: "website",
+    locale: "id_ID",
+    url: `${SITE_URL}/live-gowes`,
+    siteName: `${profile.site.name} Bekasi`,
+    title: `📍 Live Gowes Bareng — ${profile.site.name} Bekasi`,
+    description:
+      "Pantau posisi teman gowes Tiba-Tiba Cycling Bekasi secara real-time di peta! Tap rider untuk lihat jalur atau langsung arahkan ke destinasi gowes.",
+    images: [
+      {
+        url: `${SITE_URL}/images/og-live-gowes.jpg`,
+        secureUrl: `${SITE_URL}/images/og-live-gowes.jpg`,
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: `Live Gowes Bareng — ${profile.site.name} Bekasi`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `📍 Live Gowes Bareng — ${profile.site.name} Bekasi`,
+    description:
+      "Pantau posisi teman gowes Tiba-Tiba Cycling Bekasi secara real-time di peta! Tap rider untuk lihat jalur atau langsung arahkan ke destinasi gowes.",
+    images: [`${SITE_URL}/images/og-live-gowes.jpg`],
   },
   alternates: {
-    canonical: "https://www.tibatibacyc.my.id/live-gowes",
+    canonical: `${SITE_URL}/live-gowes`,
   },
 };
 
