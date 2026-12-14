@@ -31,6 +31,7 @@ import MerchandiseAdminTab from "@/components/admin/MerchandiseAdminTab";
 import MediaUploadAdminTab from "@/components/admin/MediaUploadAdminTab";
 import PinsAdminTab from "@/components/admin/PinsAdminTab";
 import FeedbackAdminTab from "@/components/admin/FeedbackAdminTab";
+import LiveGowesAdminTab from "@/components/admin/LiveGowesAdminTab";
 import { AdminTabId, AdminSessionInfo } from "@/types/admin";
 
 export default function AdminDashboardPage() {
@@ -547,6 +548,20 @@ export default function AdminDashboardPage() {
             </button>
           )}
 
+          {(isSuper || allowedTabs.includes("live_gowes")) && (
+            <button
+              onClick={() => setActiveTab("live_gowes")}
+              className={`px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
+                activeTab === "live_gowes"
+                  ? "border-[#C44341] text-white bg-white/5 rounded-t-xl"
+                  : "border-transparent text-gray-400 hover:text-white"
+              }`}
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              📍 Live Gowes & Destinasi
+            </button>
+          )}
+
           {allowedTabs.includes("media") && (
             <button
               onClick={() => setActiveTab("media")}
@@ -671,6 +686,11 @@ export default function AdminDashboardPage() {
             onUploadStory={handleUploadStoryImage}
             onRemovePhoto={handleRemovePhoto}
           />
+        )}
+
+        {/* TAB 2b: Live Gowes & Destinasi */}
+        {activeTab === "live_gowes" && (isSuper || allowedTabs.includes("live_gowes")) && (
+          <LiveGowesAdminTab events={events} />
         )}
 
         {/* TAB 3: Upload Media Dokumentasi ke Google Drive */}

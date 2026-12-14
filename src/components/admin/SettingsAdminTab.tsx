@@ -42,7 +42,7 @@ export default function SettingsAdminTab() {
             Satu sistem database terpadu untuk kegiatan ride, foto, dan pengingat pop-up otomatis.
           </p>
           <div className="pt-2 text-[11px] text-gray-500 space-y-0.5">
-            <p>Collections: events, visitor_counters, join_counters, merchandise_orders</p>
+            <p>Collections: events, visitor_counters, join_counters, merchandise_orders, live_gowes_riders, live_gowes_settings</p>
           </div>
         </div>
 

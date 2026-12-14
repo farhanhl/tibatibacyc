@@ -104,6 +104,21 @@ export default function Footer({ profile }: FooterProps) {
               </li>
               <li>
                 <Link
+                  href="/live-gowes"
+                  className={`transition-colors flex items-center gap-1.5 ${
+                    pathname.startsWith("/live-gowes")
+                      ? "text-[#C44341] font-semibold"
+                      : "text-[#868B96] hover:text-[#C44341]"
+                  }`}
+                >
+                  <span>Live Gowes</span>
+                  <span className="px-1.5 py-0.2 bg-emerald-600 text-white text-[10px] font-mono rounded font-bold">
+                    LIVE
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/dokumentasi"
                   className={`transition-colors ${
                     pathname.startsWith("/dokumentasi")

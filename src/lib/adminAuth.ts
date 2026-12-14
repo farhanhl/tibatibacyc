@@ -8,6 +8,7 @@ const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
 export const ALL_ADMIN_TABS: AdminTabId[] = [
   "overview",
   "events",
+  "live_gowes",
   "media",
   "merchandise",
   "feedback",

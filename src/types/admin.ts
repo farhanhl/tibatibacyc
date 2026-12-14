@@ -1,6 +1,7 @@
 export type AdminTabId =
   | "overview"
   | "events"
+  | "live_gowes"
   | "media"
   | "merchandise"
   | "feedback"
@@ -22,6 +23,13 @@ export const ADMIN_MODULES: AdminModuleConfig[] = [
     icon: "🚴",
     tag: "Kegiatan",
     description: "Tambah, edit, dan hapus jadwal kegiatan gowes, rute peta, dan poster kegiatan",
+  },
+  {
+    id: "live_gowes",
+    label: "Live Gowes & Destinasi Peta",
+    icon: "📍",
+    tag: "Live Map",
+    description: "Atur destinasi gowes live dan pantau lokasi rider aktif di peta real-time",
   },
   {
     id: "media",

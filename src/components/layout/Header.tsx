@@ -54,6 +54,7 @@ export default function Header({ profile }: HeaderProps) {
   ];
 
   const moreNavLinks = [
+    { label: "Live Gowes", href: "/live-gowes" },
     { label: "Dokumentasi", href: "/dokumentasi" },
     { label: "Twibbon", href: "/twibbon" },
     { label: "Kritik & Saran", href: "/kritik-saran" },
@@ -65,6 +66,7 @@ export default function Header({ profile }: HeaderProps) {
   ];
 
   const isLinkActive = (href: string) => {
+    if (href === "/live-gowes") return pathname.startsWith("/live-gowes");
     if (href === "/dokumentasi") return pathname.startsWith("/dokumentasi");
     if (href === "/twibbon") return pathname === "/twibbon";
     if (href === "/kritik-saran") return pathname === "/kritik-saran";
