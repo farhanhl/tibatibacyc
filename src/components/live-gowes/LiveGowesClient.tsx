@@ -23,6 +23,8 @@ import {
   fetchNavigationRoute,
 } from "@/lib/liveGowesService";
 
+import type { LiveMapStyle } from "./LiveGowesMap";
+
 const LiveGowesMap = dynamic(() => import("./LiveGowesMap"), {
   ssr: false,
   loading: () => (
@@ -69,7 +71,8 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const [isRouting, setIsRouting] = useState(false);
   const [fitRouteNonce, setFitRouteNonce] = useState(0);
 
-  const [isDarkMap, setIsDarkMap] = useState(true);
+  const [mapStyle, setMapStyle] = useState<LiveMapStyle>("gtav");
+  const [isFollowingMe, setIsFollowingMe] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showNavbar, setShowNavbar] = useState(false);
   const [isRiderListOpen, setIsRiderListOpen] = useState(false);
@@ -672,6 +675,7 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const handleSelectRider = useCallback(
     (rider: LiveRider) => {
       if (!myPosition) return;
+      setIsFollowingMe(false);
       setNavTarget({ type: "rider", riderId: rider.id });
       setIsRiderListOpen(false);
       triggerRouteFetch(
@@ -686,6 +690,7 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   // Tap destination pin or destination button -> route to destination
   const handleSelectDestination = useCallback(() => {
     if (!myPosition || !hasActiveDestination || !destination) return;
+    setIsFollowingMe(false);
     setNavTarget({ type: "destination" });
     setIsRiderListOpen(false);
     triggerRouteFetch(
@@ -971,6 +976,34 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
         ? { lat: destination.lat, lng: destination.lng }
         : null;
 
+  const handleCycleMapStyle = () => {
+    setMapStyle((prev) =>
+      prev === "gtav" ? "satellite" : prev === "satellite" ? "light" : "gtav"
+    );
+  };
+
+  const handleToggleFollow = () => {
+    setIsFollowingMe((prev) => {
+      const next = !prev;
+      if (next && myPosition) {
+        setFocusCommand({
+          lat: myPosition.lat,
+          lng: myPosition.lng,
+          zoom: 16,
+          nonce: Date.now(),
+        });
+      }
+      return next;
+    });
+  };
+
+  const mapStyleLabel =
+    mapStyle === "gtav"
+      ? "GTA Atlas"
+      : mapStyle === "satellite"
+        ? "Satelit"
+        : "Siang";
+
   // Active Live Map View
   return (
     <>
@@ -994,403 +1027,472 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
             destination={destination}
             navTarget={navTarget}
             navRoute={navRoute}
-            isDarkMap={isDarkMap}
+            mapStyle={mapStyle}
             isFullscreen={isFullscreen}
             showNavbar={showNavbar}
+            isFollowingMe={isFollowingMe}
             focusCommand={focusCommand}
-        fitRouteNonce={fitRouteNonce}
-        onSelectRider={handleSelectRider}
-        onSelectDestination={handleSelectDestination}
-      />
+            fitRouteNonce={fitRouteNonce}
+            onSelectRider={handleSelectRider}
+            onSelectDestination={handleSelectDestination}
+            onUserDragMap={() => setIsFollowingMe(false)}
+          />
 
-      {/* Top Floating HUD Bar */}
-      <div className="absolute top-3 left-3 right-3 z-20 pointer-events-none flex flex-wrap items-start justify-between gap-2">
-        {/* Left: Active Riders + Destination CTA */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsRiderListOpen((prev) => !prev)}
-            className="px-3 py-2 rounded-xl bg-black/85 backdrop-blur-md border border-white/20 hover:border-[#C44341] text-white text-xs font-mono font-bold flex items-center gap-2 shadow-xl cursor-pointer transition-colors"
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>{activeRiders.length} Rider Live</span>
-            <span className="text-gray-400">{isRiderListOpen ? "▲" : "▼"}</span>
-          </button>
+          {/* Top Floating GTA V HUD Bar */}
+          <div className="absolute top-3 left-3 right-3 z-20 pointer-events-none flex flex-wrap items-start justify-between gap-2">
+            {/* Left: Blip Legend + Active Objective */}
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsRiderListOpen((prev) => !prev)}
+                className="px-3 py-2 rounded-[2px] bg-black/85 border border-white/25 hover:border-white text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg cursor-pointer transition-colors"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    activeRiders.length > 0 ? "bg-emerald-400" : "bg-gray-500"
+                  }`}
+                />
+                <span>Blips ({activeRiders.length})</span>
+                <span className="text-gray-400 text-[10px]">
+                  {isRiderListOpen ? "▲" : "▼"}
+                </span>
+              </button>
 
-          {hasActiveDestination && destination && (
-            <button
-              type="button"
-              onClick={() => {
-                if (navTarget?.type === "destination") {
-                  setNavTarget(null);
-                  setNavRoute(null);
-                } else {
-                  handleSelectDestination();
-                }
-              }}
-              className={`px-3 py-2 rounded-xl backdrop-blur-md border text-xs font-mono font-bold flex items-center gap-2 shadow-xl cursor-pointer transition-colors ${navTarget?.type === "destination"
-                  ? "bg-[#C44341] border-white text-white"
-                  : "bg-black/85 border-[#C44341]/50 hover:border-[#C44341] text-white"
-                }`}
-            >
-              <span>🏁</span>
-              <span className="max-w-[140px] sm:max-w-[220px] truncate">
-                {destination.name}
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px]">
-                {navTarget?.type === "destination" ? "Aktif" : "🧭 Arahkan"}
-              </span>
-            </button>
-          )}
-        </div>
-
-        {/* Right: Controls */}
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={handleToggleNavbar}
-            className={`px-2.5 py-2 rounded-xl backdrop-blur-md border text-[11px] sm:text-xs font-mono font-bold shadow-xl cursor-pointer transition-colors ${
-              showNavbar && !isFullscreen
-                ? "bg-[#C44341]/25 border-[#C44341] text-white"
-                : "bg-black/85 border-white/20 hover:border-white/40 text-gray-200"
-            }`}
-          >
-            ☰ {showNavbar && !isFullscreen ? "Sembunyikan Menu" : "Tampilkan Menu"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsDarkMap((prev) => !prev)}
-            title={isDarkMap ? "Ubah ke Peta Terang" : "Ubah ke Peta Gelap"}
-            className="px-2.5 py-2 rounded-xl bg-black/85 backdrop-blur-md border border-white/20 hover:border-white/40 text-white text-xs font-mono shadow-xl cursor-pointer"
-          >
-            {isDarkMap ? "☀️" : "🌙"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleWakeLock}
-            title="Jaga Layar Tetap Menyala"
-            className={`px-2.5 py-2 rounded-xl backdrop-blur-md border text-xs font-mono shadow-xl cursor-pointer ${isWakeLockActive
-                ? "bg-amber-500/20 border-amber-400 text-amber-300"
-                : "bg-black/85 border-white/20 hover:border-white/40 text-gray-300"
-              }`}
-          >
-            🔆 <span className="hidden sm:inline">Layar</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleFullscreen}
-            title={isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"}
-            className={`px-2.5 py-2 rounded-xl backdrop-blur-md border text-xs font-mono shadow-xl cursor-pointer ${isFullscreen
-                ? "bg-[#C44341]/25 border-[#C44341] text-white"
-                : "bg-black/85 border-white/20 hover:border-white/40 text-gray-300"
-              }`}
-          >
-            {isFullscreen ? "⤡" : "⛶"}{" "}
-            <span className="hidden sm:inline">
-              {isFullscreen ? "Normal" : "Penuh"}
-            </span>
-          </button>
-
-          {myPosition && (
-            <button
-              type="button"
-              onClick={() =>
-                setFocusCommand({
-                  lat: myPosition.lat,
-                  lng: myPosition.lng,
-                  zoom: 16,
-                  nonce: Date.now(),
-                })
-              }
-              title="Fokus ke Posisi Saya"
-              className="px-2.5 py-2 rounded-xl bg-black/85 backdrop-blur-md border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 text-xs font-mono font-bold shadow-xl cursor-pointer"
-            >
-              🎯 <span className="hidden sm:inline">Saya</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleOpenRenameModal}
-            title="Ubah Nama"
-            className="px-2.5 py-2 rounded-xl bg-black/85 backdrop-blur-md border border-white/20 hover:border-white/40 text-gray-200 text-xs font-mono shadow-xl cursor-pointer"
-          >
-            ✏️ <span className="hidden sm:inline">Ubah Nama</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLeaveGowes}
-            className="px-3 py-2 rounded-xl bg-red-950/90 hover:bg-[#C44341] backdrop-blur-md border border-red-500/40 text-white text-xs font-mono font-bold shadow-xl cursor-pointer transition-colors"
-          >
-            ✕ Selesai
-          </button>
-        </div>
-      </div>
-
-      {/* Collapsible Rider List Drawer */}
-      {isRiderListOpen && (
-        <div className="absolute top-16 left-3 z-20 w-[calc(100vw-1.5rem)] sm:w-80 max-h-[55vh] overflow-y-auto rounded-2xl bg-black/90 backdrop-blur-md border border-white/20 p-3 shadow-2xl space-y-2">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-gray-300 font-bold">
-              Peserta Aktif ({activeRiders.length})
-            </span>
-            <span className="text-[10px] font-mono text-gray-400">
-              Tap rider untuk buat jalur
-            </span>
-          </div>
-
-          {myPosition && (
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">
-                    {nameInput.trim()} (Saya)
-                  </p>
-                  <p className="text-[10px] font-mono text-emerald-300">
-                    GPS Aktif
-                    {typeof myPosition.speed === "number" && myPosition.speed > 0.5
-                      ? ` • ${(myPosition.speed * 3.6).toFixed(0)} km/j`
-                      : ""}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleOpenRenameModal}
-                  className="text-[10px] font-mono text-sky-300 hover:underline cursor-pointer"
-                >
-                  Ubah Nama
-                </button>
+              {hasActiveDestination && destination && (
                 <button
                   type="button"
                   onClick={() => {
-                    setFocusCommand({
-                      lat: myPosition.lat,
-                      lng: myPosition.lng,
-                      zoom: 16,
-                      nonce: Date.now(),
-                    });
-                    setIsRiderListOpen(false);
+                    if (navTarget?.type === "destination") {
+                      setNavTarget(null);
+                      setNavRoute(null);
+                    } else {
+                      handleSelectDestination();
+                    }
                   }}
-                  className="text-[10px] font-mono text-emerald-300 hover:underline cursor-pointer"
+                  className={`px-3 py-2 rounded-[2px] border text-xs font-mono font-bold flex items-center gap-2 shadow-lg cursor-pointer transition-colors ${
+                    navTarget?.type === "destination"
+                      ? "bg-black/90 border-[#F5C518] text-white"
+                      : "bg-black/85 border-white/25 hover:border-[#F5C518] text-white"
+                  }`}
                 >
-                  Fokus
-                </button>
-              </div>
-            </div>
-          )}
-
-          {sortedOtherRiders.length === 0 ? (
-            <p className="text-xs font-mono text-gray-500 py-3 text-center">
-              Belum ada rider lain yang bergabung.
-            </p>
-          ) : (
-            sortedOtherRiders.map((rider) => {
-              const dist = myPosition
-                ? calculateDistanceMeters(
-                  myPosition.lat,
-                  myPosition.lng,
-                  rider.lat,
-                  rider.lng
-                )
-                : null;
-              const isSelected =
-                navTarget?.type === "rider" && navTarget.riderId === rider.id;
-
-              return (
-                <button
-                  key={rider.id}
-                  type="button"
-                  onClick={() => handleSelectRider(rider)}
-                  className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${isSelected
-                      ? "bg-sky-500/20 border-sky-400"
-                      : "bg-white/5 border-white/10 hover:border-white/30"
+                  <span className="w-2.5 h-2.5 bg-[#F5C518] border border-black shrink-0" />
+                  <span className="max-w-[140px] sm:max-w-[220px] truncate uppercase tracking-wide">
+                    {destination.name}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-[2px] text-[10px] font-black uppercase ${
+                      navTarget?.type === "destination"
+                        ? "bg-[#F5C518] text-black"
+                        : "bg-white/15 text-[#F5C518]"
                     }`}
+                  >
+                    {navTarget?.type === "destination" ? "Tujuan" : "Arahkan"}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Right: Controls */}
+            <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleNavbar}
+                className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider shadow-lg cursor-pointer transition-colors ${
+                  showNavbar && !isFullscreen
+                    ? "bg-[#C44341] border-[#C44341] text-white"
+                    : "bg-black/85 border-white/25 hover:border-white text-gray-200"
+                }`}
+              >
+                {showNavbar && !isFullscreen ? "Sembunyikan Menu" : "Tampilkan Menu"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCycleMapStyle}
+                title="Ganti Gaya Peta (GTA Atlas / Satelit / Siang)"
+                className="px-2.5 py-2 rounded-[2px] bg-black/85 border border-white/25 hover:border-[#F5C518] text-white text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer"
+              >
+                {mapStyleLabel}
+              </button>
+
+              {myPosition && (
+                <button
+                  type="button"
+                  onClick={handleToggleFollow}
+                  title="Kunci Kamera Mengikuti Posisi"
+                  className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer transition-colors ${
+                    isFollowingMe
+                      ? "bg-[#F5C518] border-[#F5C518] text-black"
+                      : "bg-black/85 border-white/25 hover:border-white text-gray-200"
+                  }`}
                 >
+                  Ikuti
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleToggleWakeLock}
+                title="Jaga Layar Tetap Menyala"
+                className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer ${
+                  isWakeLockActive
+                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                    : "bg-black/85 border-white/25 hover:border-white text-gray-300"
+                }`}
+              >
+                Layar
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                title={isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"}
+                className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer ${
+                  isFullscreen
+                    ? "bg-white text-black border-white"
+                    : "bg-black/85 border-white/25 hover:border-white text-gray-300"
+                }`}
+              >
+                {isFullscreen ? "Normal" : "Penuh"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenRenameModal}
+                title="Ubah Nama"
+                className="px-2.5 py-2 rounded-[2px] bg-black/85 border border-white/25 hover:border-white text-gray-200 text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer"
+              >
+                Ubah Nama
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLeaveGowes}
+                className="px-3 py-2 rounded-[2px] bg-[#C44341] hover:bg-[#A93434] border border-[#C44341] text-white text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer transition-colors"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+
+          {/* GTA V Pause Map Blip Legend Drawer */}
+          {isRiderListOpen && (
+            <div className="absolute top-16 left-3 z-20 w-[calc(100vw-1.5rem)] sm:w-80 max-h-[55vh] overflow-y-auto rounded-[2px] bg-black/90 border border-white/25 p-3 shadow-2xl space-y-2">
+              <div className="flex items-center justify-between border-b border-white/15 pb-2">
+                <span
+                  className="text-xs font-black uppercase tracking-wider text-white"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Map Legend • Blips ({activeRiders.length})
+                </span>
+                <span className="text-[10px] font-mono text-gray-400">
+                  Tap rider untuk waypoint
+                </span>
+              </div>
+
+              {myPosition && (
+                <div className="p-2.5 rounded-[2px] bg-white/10 border border-white/25 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-3 h-3 rounded-full shrink-0 border border-white"
-                      style={{ backgroundColor: rider.color }}
-                    />
+                    <span className="w-3 h-3 bg-white border border-black rotate-45 shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">
-                        {rider.name}
+                      <p className="text-xs font-bold text-white uppercase truncate">
+                        {nameInput.trim()} (Kamu)
                       </p>
-                      <p className="text-[10px] font-mono text-gray-400">
-                        {dist !== null ? formatDistance(dist) : "-"}
-                        {typeof rider.speed === "number" && rider.speed > 0.5
-                          ? ` • ${(rider.speed * 3.6).toFixed(0)} km/j`
-                          : ""}{" "}
-                        • {formatRelativeTime(rider.updatedAt, nowMs)}
+                      <p className="text-[10px] font-mono text-gray-300">
+                        GPS Aktif
+                        {typeof myPosition.speed === "number" && myPosition.speed > 0.5
+                          ? ` • ${(myPosition.speed * 3.6).toFixed(0)} km/j`
+                          : ""}
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-1 rounded bg-sky-500/20 text-sky-300 shrink-0">
-                    {isSelected ? "Aktif" : "🧭 Jalur"}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {/* GPS Warning or Toast */}
-      {(gpsError || toastText) && (
-        <div className="absolute top-16 right-3 z-20 max-w-xs px-3.5 py-2 rounded-xl bg-black/90 backdrop-blur-md border border-amber-500/40 text-amber-200 text-xs font-mono shadow-xl">
-          {gpsError ? `⚠️ ${gpsError}` : toastText}
-        </div>
-      )}
-
-      {/* Bottom Navigation HUD Card */}
-      {navTarget && (
-        <div className="absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-20 p-4 rounded-2xl bg-black/90 backdrop-blur-md border border-white/20 shadow-2xl space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <span
-                className={`text-[10px] font-mono uppercase font-bold tracking-wider block ${navTarget.type === "destination"
-                    ? "text-[#ff8a88]"
-                    : "text-sky-300"
-                  }`}
-              >
-                {navTarget.type === "destination"
-                  ? "🏁 Menuju Destinasi Gowes"
-                  : "🧭 Menuju Lokasi Rider"}
-              </span>
-              <h2 className="text-sm sm:text-base font-black text-white truncate">
-                {navTarget.type === "destination"
-                  ? destination?.name || "Destinasi Gowes"
-                  : activeTrackedRider?.name || "Rider"}
-              </h2>
-              {navTarget.type === "destination" && destination?.address && (
-                <p className="text-[11px] text-gray-400 truncate">
-                  {destination.address}
-                </p>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleOpenRenameModal}
+                      className="text-[10px] font-mono text-[#F5C518] hover:underline cursor-pointer uppercase"
+                    >
+                      Ubah Nama
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFocusCommand({
+                          lat: myPosition.lat,
+                          lng: myPosition.lng,
+                          zoom: 16,
+                          nonce: Date.now(),
+                        });
+                        setIsRiderListOpen(false);
+                      }}
+                      className="text-[10px] font-mono text-white hover:underline cursor-pointer uppercase"
+                    >
+                      Fokus
+                    </button>
+                  </div>
+                </div>
               )}
-              {navTarget.type === "destination" && destination?.notes && (
-                <p className="text-[11px] text-amber-300/90 mt-0.5 line-clamp-2">
-                  📝 {destination.notes}
+
+              {sortedOtherRiders.length === 0 ? (
+                <p className="text-xs font-mono text-gray-500 py-3 text-center">
+                  Belum ada rider lain yang bergabung.
                 </p>
+              ) : (
+                sortedOtherRiders.map((rider) => {
+                  const dist = myPosition
+                    ? calculateDistanceMeters(
+                        myPosition.lat,
+                        myPosition.lng,
+                        rider.lat,
+                        rider.lng
+                      )
+                    : null;
+                  const isSelected =
+                    navTarget?.type === "rider" && navTarget.riderId === rider.id;
+
+                  return (
+                    <button
+                      key={rider.id}
+                      type="button"
+                      onClick={() => handleSelectRider(rider)}
+                      className={`w-full text-left p-2.5 rounded-[2px] border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                        isSelected
+                          ? "bg-[#B44CFF]/20 border-[#B44CFF]"
+                          : "bg-white/5 border-white/10 hover:border-white/40"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0 border-2 border-black"
+                          style={{
+                            backgroundColor: "#FFFFFF",
+                            boxShadow: `0 0 0 2px ${
+                              isSelected ? "#B44CFF" : rider.color
+                            }`,
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white uppercase truncate">
+                            {rider.name}
+                          </p>
+                          <p className="text-[10px] font-mono text-gray-400">
+                            {typeof rider.speed === "number" && rider.speed > 0.5
+                              ? `${(rider.speed * 3.6).toFixed(0)} km/j • `
+                              : ""}
+                            {formatRelativeTime(rider.updatedAt, nowMs)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-xs font-mono font-bold text-white block">
+                          {dist !== null ? formatDistance(dist) : "-"}
+                        </span>
+                        <span
+                          className={`text-[9px] font-mono uppercase ${
+                            isSelected ? "text-[#B44CFF] font-bold" : "text-gray-400"
+                          }`}
+                        >
+                          {isSelected ? "Waypoint" : "Arahkan"}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setNavTarget(null);
-                setNavRoute(null);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-mono cursor-pointer shrink-0"
+          {/* GPS Warning or Toast */}
+          {(gpsError || toastText) && (
+            <div className="absolute top-16 right-3 z-20 max-w-xs px-3.5 py-2 rounded-[2px] bg-black/90 border border-[#F5C518]/60 text-[#F5C518] text-xs font-mono shadow-xl">
+              {gpsError ? gpsError : toastText}
+            </div>
+          )}
+
+          {/* Bottom-Left GTA V Speed & GPS Mini-HUD */}
+          {myPosition && (
+            <div className="hidden sm:flex absolute bottom-4 left-3 z-20 pointer-events-none bg-black/85 border border-white/20 border-b-2 border-b-[#F5C518] rounded-[2px] px-3.5 py-2 items-center gap-4 shadow-xl font-mono">
+              <div>
+                <span className="text-[9px] uppercase tracking-wider text-gray-400 block">
+                  Kecepatan
+                </span>
+                <span
+                  className="text-lg font-black text-white leading-none"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  {typeof myPosition.speed === "number" && myPosition.speed > 0.4
+                    ? Math.round(myPosition.speed * 3.6)
+                    : 0}{" "}
+                  <span className="text-[10px] font-mono text-gray-400">KM/J</span>
+                </span>
+              </div>
+              <div className="w-px h-7 bg-white/15" />
+              <div>
+                <span className="text-[9px] uppercase tracking-wider text-gray-400 block">
+                  Akurasi GPS
+                </span>
+                <span className="text-xs font-bold text-emerald-400">
+                  {typeof myPosition.accuracy === "number"
+                    ? `±${Math.round(myPosition.accuracy)}m`
+                    : "Aktif"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Bottom-Right GTA V Waypoint / Objective Card */}
+          {navTarget && (
+            <div
+              className={`absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-20 p-4 rounded-[2px] bg-black/90 border border-white/20 border-t-[3px] shadow-2xl space-y-3 ${
+                navTarget.type === "destination"
+                  ? "border-t-[#F5C518]"
+                  : "border-t-[#B44CFF]"
+              }`}
             >
-              Tutup
-            </button>
-          </div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span
+                    className={`text-[10px] font-mono uppercase font-black tracking-widest block ${
+                      navTarget.type === "destination"
+                        ? "text-[#F5C518]"
+                        : "text-[#B44CFF]"
+                    }`}
+                  >
+                    {navTarget.type === "destination"
+                      ? "Objektif Destinasi"
+                      : "Waypoint Rider"}
+                  </span>
+                  <h2
+                    className="text-base sm:text-lg font-black uppercase text-white truncate"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    {navTarget.type === "destination"
+                      ? destination?.name || "Destinasi Gowes"
+                      : activeTrackedRider?.name || "Rider"}
+                  </h2>
+                  {navTarget.type === "destination" && destination?.address && (
+                    <p className="text-[11px] text-gray-400 truncate">
+                      {destination.address}
+                    </p>
+                  )}
+                  {navTarget.type === "destination" && destination?.notes && (
+                    <p className="text-[11px] text-[#EAE6DD]/90 mt-0.5 line-clamp-2">
+                      {destination.notes}
+                    </p>
+                  )}
+                </div>
 
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs font-mono">
-            {isRouting && !navRoute ? (
-              <span className="text-gray-400 flex items-center gap-2">
-                <span className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin" />
-                Menghitung jalur jalan...
-              </span>
-            ) : navRoute ? (
-              <div className="flex items-center gap-3">
-                <span className="text-white font-bold">
-                  📏 {formatDistance(navRoute.distanceMeters)}
-                </span>
-                <span className="text-emerald-400 font-bold">
-                  ⏱️ ±{navRoute.durationMinutes} mnt gowes
-                </span>
-                {navRoute.isFallback && (
-                  <span className="text-[10px] text-amber-300">(Garis lurus)</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNavTarget(null);
+                    setNavRoute(null);
+                  }}
+                  className="px-2.5 py-1 rounded-[2px] bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-mono uppercase cursor-pointer shrink-0"
+                >
+                  Tutup
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/15 text-xs font-mono">
+                {isRouting && !navRoute ? (
+                  <span className="text-gray-400 flex items-center gap-2">
+                    <span className="w-3.5 h-3.5 border-2 border-[#F5C518] border-t-transparent rounded-full animate-spin" />
+                    Menghitung rute GPS...
+                  </span>
+                ) : navRoute ? (
+                  <div className="flex items-center gap-3">
+                    <span className="text-white font-bold">
+                      {formatDistance(navRoute.distanceMeters)}
+                    </span>
+                    <span className="text-[#F5C518] font-bold">
+                      ±{navRoute.durationMinutes} mnt gowes
+                    </span>
+                    {navRoute.isFallback && (
+                      <span className="text-[10px] text-gray-400">(Garis lurus)</span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-gray-400">Menunggu rute...</span>
+                )}
+
+                {navTargetCoords && (
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${navTargetCoords.lat},${navTargetCoords.lng}&travelmode=bicycling`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-[2px] bg-[#C44341] hover:bg-[#A93434] text-white text-[11px] font-bold uppercase shrink-0"
+                  >
+                    Google Maps
+                  </a>
                 )}
               </div>
-            ) : (
-              <span className="text-gray-400">Menunggu rute...</span>
-            )}
-
-            {navTargetCoords && (
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${navTargetCoords.lat},${navTargetCoords.lng}&travelmode=bicycling`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-2.5 py-1.5 rounded-lg bg-[#C44341] hover:bg-[#A93434] text-white text-[11px] font-bold shrink-0"
-              >
-                Google Maps ↗
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Modal Ubah Nama */}
-      {isRenameModalOpen && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleSaveRename}
-            className="w-full max-w-sm rounded-2xl bg-[#0B0D13] border border-white/20 p-5 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3
-                className="text-base font-black uppercase text-white"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                ✏️ Ubah Nama Rider
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsRenameModalOpen(false)}
-                className="text-gray-400 hover:text-white text-sm font-bold cursor-pointer"
-              >
-                ✕
-              </button>
             </div>
+          )}
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="rename-rider-input"
-                className="text-xs font-mono text-gray-300 block"
+          {/* Modal Ubah Nama */}
+          {isRenameModalOpen && (
+            <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4">
+              <form
+                onSubmit={handleSaveRename}
+                className="w-full max-w-sm rounded-[2px] bg-[#0B0D13] border border-white/25 border-t-[3px] border-t-[#C44341] p-5 shadow-2xl space-y-4"
               >
-                Nama Baru *
-              </label>
-              <input
-                id="rename-rider-input"
-                type="text"
-                required
-                autoFocus
-                maxLength={32}
-                value={renameDraft}
-                onChange={(e) => setRenameDraft(e.target.value)}
-                placeholder="Masukkan nama baru..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/20 focus:border-[#C44341] text-white text-sm outline-none"
-              />
-            </div>
+                <div className="flex items-center justify-between">
+                  <h3
+                    className="text-base font-black uppercase text-white"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    Ubah Nama Rider
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setIsRenameModalOpen(false)}
+                    className="text-gray-400 hover:text-white text-sm font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
 
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsRenameModalOpen(false)}
-                disabled={isSavingRename}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-mono cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={isSavingRename || !renameDraft.trim()}
-                className="px-4 py-2 rounded-xl bg-[#C44341] hover:bg-[#A93434] disabled:opacity-50 text-white text-xs font-mono font-bold cursor-pointer"
-              >
-                {isSavingRename ? "Menyimpan..." : "Simpan Nama"}
-              </button>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="rename-rider-input"
+                    className="text-xs font-mono text-gray-300 uppercase block"
+                  >
+                    Nama Baru *
+                  </label>
+                  <input
+                    id="rename-rider-input"
+                    type="text"
+                    required
+                    autoFocus
+                    maxLength={32}
+                    value={renameDraft}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    placeholder="Masukkan nama baru..."
+                    className="w-full px-3.5 py-2.5 rounded-[2px] bg-black/80 border border-white/20 focus:border-[#F5C518] text-white text-sm outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsRenameModalOpen(false)}
+                    disabled={isSavingRename}
+                    className="px-4 py-2 rounded-[2px] bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-mono uppercase cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingRename || !renameDraft.trim()}
+                    className="px-4 py-2 rounded-[2px] bg-[#C44341] hover:bg-[#A93434] disabled:opacity-50 text-white text-xs font-mono font-bold uppercase cursor-pointer"
+                  >
+                    {isSavingRename ? "Menyimpan..." : "Simpan Nama"}
+                  </button>
+                </div>
+              </form>
             </div>
-          </form>
-        </div>
-      )}
+          )}
         </section>
       </main>
     </>

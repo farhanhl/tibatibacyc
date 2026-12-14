@@ -9,23 +9,51 @@ import {
   NavigationTarget,
   NavigationRouteInfo,
 } from "@/types/liveGowes";
-import { escapeHtml } from "@/lib/liveGowesService";
+import { calculateDistanceMeters, escapeHtml } from "@/lib/liveGowesService";
+
+export type LiveMapStyle = "gtav" | "satellite" | "light";
 
 interface LiveGowesMapProps {
-  myPosition: { lat: number; lng: number; accuracy?: number | null } | null;
+  myPosition: {
+    lat: number;
+    lng: number;
+    accuracy?: number | null;
+    heading?: number | null;
+    speed?: number | null;
+  } | null;
   myName: string;
   myRiderId: string;
   riders: LiveRider[];
   destination: LiveGowesDestination | null;
   navTarget: NavigationTarget;
   navRoute: NavigationRouteInfo | null;
-  isDarkMap: boolean;
+  mapStyle: LiveMapStyle;
   isFullscreen?: boolean;
   showNavbar?: boolean;
+  isFollowingMe?: boolean;
   focusCommand: { lat: number; lng: number; zoom?: number; nonce: number } | null;
   fitRouteNonce: number;
   onSelectRider: (rider: LiveRider) => void;
   onSelectDestination: () => void;
+  onUserDragMap?: () => void;
+}
+
+function calculateBearing(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const toDeg = (r: number) => (r * 180) / Math.PI;
+  const phi1 = toRad(lat1);
+  const phi2 = toRad(lat2);
+  const dLambda = toRad(lng2 - lng1);
+  const y = Math.sin(dLambda) * Math.cos(phi2);
+  const x =
+    Math.cos(phi1) * Math.sin(phi2) -
+    Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
 export default function LiveGowesMap({
@@ -36,28 +64,34 @@ export default function LiveGowesMap({
   destination,
   navTarget,
   navRoute,
-  isDarkMap,
+  mapStyle,
   isFullscreen,
   showNavbar,
+  isFollowingMe,
   focusCommand,
   fitRouteNonce,
   onSelectRider,
   onSelectDestination,
+  onUserDragMap,
 }: LiveGowesMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const tileLayersRef = useRef<L.TileLayer[]>([]);
   const [mapReady, setMapReady] = useState(false);
 
   const myMarkerRef = useRef<L.Marker | null>(null);
   const myAccuracyCircleRef = useRef<L.Circle | null>(null);
   const otherMarkersRef = useRef<Map<string, L.Marker>>(new Map());
   const destMarkerRef = useRef<L.Marker | null>(null);
-  const navGlowPolylineRef = useRef<L.Polyline | null>(null);
+  const navCasingPolylineRef = useRef<L.Polyline | null>(null);
   const navPolylineRef = useRef<L.Polyline | null>(null);
+
+  const prevMyPosRef = useRef<{ lat: number; lng: number } | null>(null);
+  const headingRef = useRef<number>(0);
 
   const onSelectRiderRef = useRef(onSelectRider);
   const onSelectDestinationRef = useRef(onSelectDestination);
+  const onUserDragMapRef = useRef(onUserDragMap);
   const ridersMapRef = useRef<Map<string, LiveRider>>(new Map());
 
   useEffect(() => {
@@ -67,6 +101,10 @@ export default function LiveGowesMap({
   useEffect(() => {
     onSelectDestinationRef.current = onSelectDestination;
   }, [onSelectDestination]);
+
+  useEffect(() => {
+    onUserDragMapRef.current = onUserDragMap;
+  }, [onUserDragMap]);
 
   // Initialize Leaflet Map once
   useEffect(() => {
@@ -84,19 +122,13 @@ export default function LiveGowesMap({
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control
       .attribution({ position: "bottomleft", prefix: false })
-      .addAttribution("© OpenStreetMap")
+      .addAttribution("© OpenStreetMap • CARTO • Esri")
       .addTo(map);
 
-    const tiles = L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        maxZoom: 19,
-        subdomains: ["a", "b", "c"],
-        className: isDarkMap ? "map-tiles-dark" : "",
-      }
-    ).addTo(map);
+    map.on("dragstart", () => {
+      onUserDragMapRef.current?.();
+    });
 
-    tileLayerRef.current = tiles;
     mapInstanceRef.current = map;
     setMapReady(true);
 
@@ -108,61 +140,120 @@ export default function LiveGowesMap({
       clearTimeout(invalidateTimer);
       setMapReady(false);
       otherMarkersRef.current.clear();
+      tileLayersRef.current = [];
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
-      tileLayerRef.current = null;
       myMarkerRef.current = null;
       myAccuracyCircleRef.current = null;
       destMarkerRef.current = null;
-      navGlowPolylineRef.current = null;
+      navCasingPolylineRef.current = null;
       navPolylineRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Swap tile layer class when theme changes
+  // Swap tile layers cleanly when mapStyle changes
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map) return;
+    if (!map || !mapReady) return;
 
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
+    tileLayersRef.current.forEach((layer) => {
+      map.removeLayer(layer);
+    });
+    tileLayersRef.current = [];
+
+    if (mapStyle === "gtav") {
+      const gtavBase = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        {
+          maxZoom: 19,
+          subdomains: ["a", "b", "c", "d"],
+          className: "map-tiles-gtav",
+        }
+      ).addTo(map);
+      gtavBase.bringToBack();
+      tileLayersRef.current = [gtavBase];
+    } else if (mapStyle === "satellite") {
+      const satBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 19,
+          className: "map-tiles-gtav-sat",
+        }
+      ).addTo(map);
+      const labelsOverlay = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",
+        {
+          maxZoom: 19,
+          subdomains: ["a", "b", "c", "d"],
+          opacity: 0.9,
+        }
+      ).addTo(map);
+      satBase.bringToBack();
+      tileLayersRef.current = [satBase, labelsOverlay];
+    } else {
+      const lightBase = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          maxZoom: 19,
+          subdomains: ["a", "b", "c", "d"],
+        }
+      ).addTo(map);
+      lightBase.bringToBack();
+      tileLayersRef.current = [lightBase];
     }
-    const newTiles = L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        maxZoom: 19,
-        subdomains: ["a", "b", "c"],
-        className: isDarkMap ? "map-tiles-dark" : "",
-      }
-    ).addTo(map);
-    newTiles.bringToBack();
-    tileLayerRef.current = newTiles;
-  }, [isDarkMap, mapReady]);
+  }, [mapStyle, mapReady]);
 
-  // Update my own GPS marker and accuracy circle
+  // Update my own GTA V Player Arrow Blip and accuracy circle
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady || !myPosition) return;
 
-    const safeName = escapeHtml(myName || "Saya");
+    if (
+      typeof myPosition.heading === "number" &&
+      Number.isFinite(myPosition.heading) &&
+      (myPosition.speed ?? 0) > 0.4
+    ) {
+      headingRef.current = myPosition.heading;
+    } else if (prevMyPosRef.current) {
+      const moved = calculateDistanceMeters(
+        prevMyPosRef.current.lat,
+        prevMyPosRef.current.lng,
+        myPosition.lat,
+        myPosition.lng
+      );
+      if (moved >= 3) {
+        headingRef.current = calculateBearing(
+          prevMyPosRef.current.lat,
+          prevMyPosRef.current.lng,
+          myPosition.lat,
+          myPosition.lng
+        );
+      }
+    }
+    prevMyPosRef.current = { lat: myPosition.lat, lng: myPosition.lng };
+
+    const headingDeg = Math.round(headingRef.current);
+    const safeName = escapeHtml((myName || "KAMU").toUpperCase());
+
     const myIcon = L.divIcon({
-      className: "live-my-pin",
+      className: "gtav-my-blip",
       html: `
         <div style="display:flex;flex-direction:column;align-items:center;pointer-events:none;">
-          <div style="background:rgba(16,185,129,0.95);color:#ffffff;border:1.5px solid #ffffff;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:800;font-family:monospace;white-space:nowrap;box-shadow:0 2px 10px rgba(16,185,129,0.75);margin-bottom:3px;">
-            Saya (${safeName})
+          <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;transform:rotate(${headingDeg}deg);transition:transform 0.35s ease-out;">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22 20 L8 4 L36 4 Z" fill="#FFFFFF" fill-opacity="0.18"/>
+              <polygon points="22,8 31,32 22,26 13,32" fill="#FFFFFF" stroke="#000000" stroke-width="2.4" stroke-linejoin="round"/>
+            </svg>
           </div>
-          <div style="position:relative;width:18px;height:18px;display:flex;align-items:center;justify-content:center;">
-            <span style="position:absolute;inset:-4px;border-radius:50%;background:rgba(16,185,129,0.35);animation:ping 1.8s cubic-bezier(0,0,0.2,1) infinite;"></span>
-            <span style="width:14px;height:14px;border-radius:50%;background:#10B981;border:2.5px solid #ffffff;box-shadow:0 0 10px #10B981;"></span>
+          <div style="background:rgba(0,0,0,0.88);color:#FFFFFF;border:1px solid rgba(255,255,255,0.4);padding:1px 6px;border-radius:2px;font-size:9px;font-weight:800;font-family:monospace;letter-spacing:0.6px;white-space:nowrap;margin-top:-4px;box-shadow:0 2px 6px rgba(0,0,0,0.8);">
+            ${safeName}
           </div>
         </div>
       `,
-      iconSize: [140, 44],
-      iconAnchor: [70, 35],
+      iconSize: [140, 60],
+      iconAnchor: [70, 22],
     });
 
     if (myMarkerRef.current) {
@@ -178,8 +269,8 @@ export default function LiveGowesMap({
 
     const radius =
       typeof myPosition.accuracy === "number" && Number.isFinite(myPosition.accuracy)
-        ? Math.min(Math.max(myPosition.accuracy, 10), 150)
-        : 25;
+        ? Math.min(Math.max(myPosition.accuracy, 10), 120)
+        : 20;
 
     if (myAccuracyCircleRef.current) {
       myAccuracyCircleRef.current.setLatLng([myPosition.lat, myPosition.lng]);
@@ -187,17 +278,27 @@ export default function LiveGowesMap({
     } else {
       myAccuracyCircleRef.current = L.circle([myPosition.lat, myPosition.lng], {
         radius,
-        color: "#10B981",
+        color: "#EAE6DD",
         weight: 1,
-        opacity: 0.45,
-        fillColor: "#10B981",
-        fillOpacity: 0.12,
+        opacity: 0.35,
+        fillColor: "#EAE6DD",
+        fillOpacity: 0.06,
         interactive: false,
       }).addTo(map);
     }
   }, [myPosition, myName, mapReady]);
 
-  // Diff and update other active riders' markers
+  // Follow camera when isFollowingMe is active
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady || !isFollowingMe || !myPosition) return;
+    map.panTo([myPosition.lat, myPosition.lng], {
+      animate: true,
+      duration: 0.45,
+    });
+  }, [isFollowingMe, myPosition, mapReady]);
+
+  // Diff and update other active riders' GTA Online Blips
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady) return;
@@ -221,29 +322,23 @@ export default function LiveGowesMap({
     others.forEach((rider) => {
       const isSelected =
         navTarget?.type === "rider" && navTarget.riderId === rider.id;
-      const safeName = escapeHtml(rider.name);
-      const color = rider.color || "#38BDF8";
+      const safeName = escapeHtml(rider.name.toUpperCase());
+      const crewColor = rider.color || "#38BDF8";
+      const ringColor = isSelected ? "#B44CFF" : crewColor;
+      const dotSize = isSelected ? 18 : 15;
 
       const riderIcon = L.divIcon({
-        className: "live-rider-pin",
+        className: "gtav-rider-blip",
         html: `
           <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:${
-            isSelected ? "scale(1.12)" : "scale(1)"
+            isSelected ? "scale(1.1)" : "scale(1)"
           };transition:transform 0.15s ease;">
-            <div style="background:${
-              isSelected ? "#0F172A" : "rgba(15,23,42,0.92)"
-            };color:#ffffff;border:${
-          isSelected ? "2px solid #38BDF8" : `1.5px solid ${color}`
-        };padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;font-family:monospace;white-space:nowrap;box-shadow:${
-          isSelected
-            ? "0 0 14px rgba(56,189,248,0.85)"
-            : "0 2px 8px rgba(0,0,0,0.75)"
-        };margin-bottom:3px;">
-              ${isSelected ? "🧭 " : ""}${safeName}
+            <div style="background:rgba(0,0,0,0.88);color:#FFFFFF;border:1px solid ${
+              isSelected ? "#B44CFF" : "rgba(255,255,255,0.28)"
+            };border-left:3px solid ${ringColor};padding:1px 6px;border-radius:2px;font-size:9px;font-weight:800;font-family:monospace;letter-spacing:0.5px;white-space:nowrap;margin-bottom:3px;box-shadow:0 2px 6px rgba(0,0,0,0.85);">
+              ${safeName}
             </div>
-            <div style="width:${isSelected ? "16px" : "13px"};height:${
-          isSelected ? "16px" : "13px"
-        };border-radius:50%;background:${color};border:2.5px solid #ffffff;box-shadow:0 0 10px ${color};"></div>
+            <div style="width:${dotSize}px;height:${dotSize}px;border-radius:50%;background:#FFFFFF;border:2.5px solid #000000;box-shadow:0 0 0 2px ${ringColor}, 0 2px 6px rgba(0,0,0,0.9);"></div>
           </div>
         `,
         iconSize: [140, 42],
@@ -271,7 +366,7 @@ export default function LiveGowesMap({
     });
   }, [riders, myRiderId, navTarget, mapReady]);
 
-  // Update active destination marker
+  // Update active destination GTA V Mission Objective Blip
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady) return;
@@ -291,24 +386,34 @@ export default function LiveGowesMap({
     }
 
     const isSelected = navTarget?.type === "destination";
-    const safeName = escapeHtml(destination.name || "Destinasi Gowes");
+    const rawName = destination.name || "Destinasi Gowes";
+    const shortName =
+      rawName.length > 22 ? rawName.slice(0, 20) + "..." : rawName;
+    const safeName = escapeHtml(shortName.toUpperCase());
 
     const destIcon = L.divIcon({
-      className: "live-dest-pin",
+      className: "gtav-dest-blip",
       html: `
         <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:${
-          isSelected ? "scale(1.12)" : "scale(1)"
+          isSelected ? "scale(1.08)" : "scale(1)"
         };transition:transform 0.15s ease;">
-          <div style="background:#C44341;color:#ffffff;border:${
-            isSelected ? "2px solid #FBBF24" : "1.5px solid #ffffff"
-          };padding:3px 9px;border-radius:10px;font-size:10px;font-weight:800;font-family:monospace;white-space:nowrap;box-shadow:0 0 14px rgba(196,67,65,0.9);margin-bottom:3px;">
-            🏁 ${safeName}
+          <div style="background:rgba(0,0,0,0.92);color:#F5C518;border:1.5px solid #F5C518;padding:2px 7px;border-radius:2px;font-size:9px;font-weight:900;font-family:monospace;letter-spacing:0.6px;white-space:nowrap;margin-bottom:3px;box-shadow:0 2px 8px rgba(0,0,0,0.9);">
+            DESTINASI • ${safeName}
           </div>
-          <div style="width:16px;height:16px;border-radius:50%;background:#C44341;border:2.5px solid #FBBF24;box-shadow:0 0 10px #C44341;"></div>
+          <div style="width:24px;height:24px;border-radius:50%;background:#F5C518;border:2.5px solid #000000;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.9);">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="2" height="12" fill="#000000"/>
+              <rect x="4" y="2" width="3" height="3" fill="#000000"/>
+              <rect x="7" y="5" width="3" height="3" fill="#000000"/>
+              <rect x="10" y="2" width="3" height="3" fill="#000000"/>
+              <rect x="4" y="8" width="3" height="3" fill="#000000"/>
+              <rect x="10" y="8" width="3" height="3" fill="#000000"/>
+            </svg>
+          </div>
         </div>
       `,
-      iconSize: [180, 46],
-      iconAnchor: [90, 38],
+      iconSize: [200, 48],
+      iconAnchor: [100, 36],
     });
 
     if (destMarkerRef.current) {
@@ -329,14 +434,14 @@ export default function LiveGowesMap({
     }
   }, [destination, navTarget, mapReady]);
 
-  // Update active navigation route polyline
+  // Update GTA V Black-Cased GPS Route Polylines
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady) return;
 
-    if (navGlowPolylineRef.current) {
-      map.removeLayer(navGlowPolylineRef.current);
-      navGlowPolylineRef.current = null;
+    if (navCasingPolylineRef.current) {
+      map.removeLayer(navCasingPolylineRef.current);
+      navCasingPolylineRef.current = null;
     }
     if (navPolylineRef.current) {
       map.removeLayer(navPolylineRef.current);
@@ -349,24 +454,25 @@ export default function LiveGowesMap({
       (p) => [p.lat, p.lng] as [number, number]
     );
     const routeColor =
-      navTarget.type === "destination" ? "#C44341" : "#38BDF8";
+      navTarget.type === "destination" ? "#F5C518" : "#B44CFF";
 
-    if (!navRoute.isFallback) {
-      navGlowPolylineRef.current = L.polyline(latLngs, {
-        color: routeColor,
-        weight: 9,
-        opacity: 0.25,
-        lineCap: "round",
-        lineJoin: "round",
-        interactive: false,
-      }).addTo(map);
-    }
+    // Outer solid black casing
+    navCasingPolylineRef.current = L.polyline(latLngs, {
+      color: "#000000",
+      weight: 9,
+      opacity: navRoute.isFallback ? 0.55 : 0.92,
+      dashArray: navRoute.isFallback ? "9, 9" : undefined,
+      lineCap: "round",
+      lineJoin: "round",
+      interactive: false,
+    }).addTo(map);
 
+    // Inner bright GTA GPS line (Yellow Mission / Purple Waypoint)
     navPolylineRef.current = L.polyline(latLngs, {
       color: routeColor,
-      weight: 4.5,
-      opacity: 0.95,
-      dashArray: navRoute.isFallback ? "8, 8" : undefined,
+      weight: 5,
+      opacity: 0.98,
+      dashArray: navRoute.isFallback ? "9, 9" : undefined,
       lineCap: "round",
       lineJoin: "round",
       interactive: false,
@@ -376,7 +482,13 @@ export default function LiveGowesMap({
   // Fit bounds once when user triggers a new route
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !mapReady || fitRouteNonce === 0 || !navRoute || navRoute.points.length < 2) {
+    if (
+      !map ||
+      !mapReady ||
+      fitRouteNonce === 0 ||
+      !navRoute ||
+      navRoute.points.length < 2
+    ) {
       return;
     }
     const latLngs = navRoute.points.map(
@@ -413,8 +525,13 @@ export default function LiveGowesMap({
   }, [isFullscreen, showNavbar]);
 
   return (
-    <div className="relative w-full h-full isolate">
+    <div className="relative w-full h-full isolate gtav-map-shell">
       <div ref={mapContainerRef} className="w-full h-full" />
+
+      {/* GTA V North Compass Indicator */}
+      <div className="hidden sm:flex absolute top-3 left-1/2 -translate-x-1/2 z-[450] pointer-events-none items-center justify-center w-6 h-6 bg-black/85 border border-white/30 rounded-[2px] text-[10px] font-mono font-black text-white shadow-md">
+        N
+      </div>
     </div>
   );
 }
