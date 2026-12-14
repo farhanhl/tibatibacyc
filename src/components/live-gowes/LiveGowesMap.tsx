@@ -122,7 +122,7 @@ export default function LiveGowesMap({
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control
       .attribution({ position: "bottomleft", prefix: false })
-      .addAttribution("© OpenStreetMap • Esri")
+      .addAttribution("© OpenStreetMap • Google")
       .addTo(map);
 
     map.on("dragstart", () => {
@@ -175,22 +175,16 @@ export default function LiveGowesMap({
       gtavBase.bringToBack();
       tileLayersRef.current = [gtavBase];
     } else if (mapStyle === "satellite") {
-      const satBase = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      const satHybrid = L.tileLayer(
+        "https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
         {
-          maxZoom: 19,
+          maxZoom: 20,
+          subdomains: ["0", "1", "2", "3"],
           className: "map-tiles-gtav-sat",
         }
       ).addTo(map);
-      const labelsOverlay = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-        {
-          maxZoom: 19,
-          opacity: 0.9,
-        }
-      ).addTo(map);
-      satBase.bringToBack();
-      tileLayersRef.current = [satBase, labelsOverlay];
+      satHybrid.bringToBack();
+      tileLayersRef.current = [satHybrid];
     } else {
       const lightBase = L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
