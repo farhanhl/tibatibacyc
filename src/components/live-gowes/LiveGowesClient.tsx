@@ -866,20 +866,22 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
         <Header profile={profile} />
         <main className="flex-1 flex flex-col">
           <section className="flex-1 flex items-center justify-center px-4 py-10 sm:py-16 relative overflow-hidden">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-[#C44341]/15 blur-[130px] pointer-events-none" />
-
         <div className="w-full max-w-md bg-[#0B0D13] border border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 relative z-10">
           <div className="space-y-3 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  activeRiders.length > 0 ? "bg-emerald-400" : "bg-gray-500"
+                }`}
+              />
               <span>{activeRiders.length} Rider Sedang Live</span>
             </div>
 
             <h1
-              className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-white"
+              className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              LIVE <span className="text-[#C44341]">GOWES BARENG</span>
+              LIVE GOWES <span className="text-[#C44341]">TIBA-TIBA CYCLING</span>
             </h1>
             <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
               Pantau lokasi teman gowes secara real-time di peta, tap rider untuk

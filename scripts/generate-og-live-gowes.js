@@ -7,242 +7,218 @@ async function generateOgLiveGowesImage() {
   const width = 1200;
   const height = 630;
 
-  // 1. Base Background (hero-bg dimmed & darkened)
+  // 1. Base Background (hero-bg dimmed so cycling photography texture remains subtly visible)
   const bgPath = path.join(rootDir, "public/images/background/hero-bg.webp");
   const bgResized = await sharp(bgPath)
     .resize(width, height, { fit: "cover", position: "center" })
-    .modulate({ brightness: 0.25, saturation: 0.75 })
+    .modulate({ brightness: 0.38, saturation: 0.7 })
     .toBuffer();
 
   // 2. Community Logo
   const logoPath = path.join(rootDir, "public/images/logo.png");
   const logoResized = await sharp(logoPath)
-    .resize(72, 72, { fit: "contain" })
+    .resize(64, 64, { fit: "contain" })
     .toBuffer();
   const logoBase64 = `data:image/png;base64,${logoResized.toString("base64")}`;
 
-  const mapW = 500;
-  const mapH = 420;
+  const mapW = 488;
+  const mapH = 474;
 
-  // 3. Pure vector SVG overlay (no raw emoji glyphs to guarantee crisp rendering)
+  // 3. Clean editorial SVG overlay (zero blur orbs, zero text glow, restrained brand palette)
   const svgOverlay = `
   <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#06070a" stop-opacity="0.98"/>
-        <stop offset="52%" stop-color="#080a0e" stop-opacity="0.94"/>
-        <stop offset="100%" stop-color="#0b0e14" stop-opacity="0.86"/>
+        <stop offset="0%" stop-color="#07080B" stop-opacity="0.96"/>
+        <stop offset="55%" stop-color="#080A0E" stop-opacity="0.90"/>
+        <stop offset="100%" stop-color="#090B10" stop-opacity="0.78"/>
       </linearGradient>
 
-      <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#E03A3E"/>
-        <stop offset="50%" stop-color="#C44341"/>
-        <stop offset="100%" stop-color="#8E1B1D"/>
-      </linearGradient>
-
-      <linearGradient id="mapBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#0B1120"/>
-        <stop offset="100%" stop-color="#111827"/>
-      </linearGradient>
-
-      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.85"/>
-      </filter>
-
-      <filter id="glowRed" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#E03A3E" flood-opacity="0.65"/>
-      </filter>
-
-      <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#38BDF8" flood-opacity="0.65"/>
+      <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="130%">
+        <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.75"/>
       </filter>
 
       <clipPath id="clipLogo">
-        <circle cx="36" cy="36" r="36"/>
+        <circle cx="32" cy="32" r="32"/>
       </clipPath>
 
       <clipPath id="clipMap">
-        <rect x="0" y="0" width="${mapW}" height="${mapH}" rx="22" ry="22"/>
+        <rect x="0" y="0" width="${mapW}" height="${mapH}" rx="12" ry="12"/>
       </clipPath>
     </defs>
 
-    <!-- Background Overlay -->
+    <!-- Directional Dark Scrim -->
     <rect width="${width}" height="${height}" fill="url(#bgGrad)"/>
 
-    <!-- Top Crimson Bar -->
-    <rect x="0" y="0" width="${width}" height="7" fill="url(#redGrad)"/>
-
-    <!-- Ambient Glow Behind Map Card -->
-    <circle cx="910" cy="315" r="260" fill="#C44341" fill-opacity="0.14" filter="url(#glowRed)"/>
+    <!-- Crisp Top Accent Bar -->
+    <rect x="0" y="0" width="${width}" height="6" fill="#C44341"/>
 
     <!-- === LEFT COLUMN === -->
 
-    <!-- Brand Header -->
-    <g transform="translate(60, 44)">
-      <circle cx="36" cy="36" r="38" fill="#0c0d0e" stroke="#C44341" stroke-width="2.5" filter="url(#shadow)"/>
-      <image href="${logoBase64}" x="0" y="0" width="72" height="72" clip-path="url(#clipLogo)"/>
-      <text x="92" y="30" fill="#FFFFFF" font-size="22" font-weight="900" font-family="'Segoe UI', Arial, sans-serif" letter-spacing="1.5">
+    <!-- Brand Lockup -->
+    <g transform="translate(64, 52)">
+      <circle cx="32" cy="32" r="33" fill="#0B0D12" stroke="#C44341" stroke-width="2"/>
+      <image href="${logoBase64}" x="0" y="0" width="64" height="64" clip-path="url(#clipLogo)"/>
+      <text x="82" y="28" fill="#FFFFFF" font-size="20" font-weight="900" font-family="'Segoe UI', Arial, sans-serif" letter-spacing="1.4">
         TIBA-TIBA CYCLING
       </text>
-      <text x="92" y="52" fill="#9CA3AF" font-size="13" font-weight="600" font-family="'Segoe UI', Arial, sans-serif" letter-spacing="1">
-        BEKASI CYCLING COMMUNITY • EST. 2026
+      <text x="82" y="50" fill="#868B96" font-size="13" font-weight="600" font-family="'Segoe UI', Arial, sans-serif" letter-spacing="0.8">
+        Bekasi • Est. 2026
       </text>
     </g>
 
-    <!-- Live Status Pill -->
-    <g transform="translate(60, 140)">
-      <rect x="0" y="0" width="318" height="32" rx="16" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-width="1.4"/>
-      <circle cx="18" cy="16" r="5" fill="#10B981"/>
-      <text x="33" y="21" fill="#A7F3D0" font-size="12" font-weight="800" font-family="'Segoe UI', Arial, sans-serif" letter-spacing="1">
-        LIVE GPS TRACKER • REAL-TIME MAP
-      </text>
-    </g>
-
-    <!-- Main Title -->
-    <g transform="translate(60, 232)">
-      <text x="0" y="0" fill="#FFFFFF" font-size="56" font-weight="900" font-family="'Impact', 'Segoe UI', Arial, sans-serif" letter-spacing="1.5">
+    <!-- Editorial Display Headline -->
+    <g transform="translate(64, 204)">
+      <text x="0" y="0" fill="#FFFFFF" font-size="64" font-weight="900" font-family="'Impact', 'Arial Black', sans-serif" letter-spacing="1">
         LIVE GOWES
       </text>
-      <text x="0" y="56" fill="#E03A3E" font-size="52" font-weight="900" font-family="'Impact', 'Segoe UI', Arial, sans-serif" letter-spacing="1.5" filter="url(#glowRed)">
-        BARENG BEKASI
+      <text x="0" y="56" fill="#C44341" font-size="46" font-weight="900" font-family="'Impact', 'Arial Black', sans-serif" letter-spacing="0.8">
+        TIBA-TIBA CYCLING
       </text>
     </g>
 
-    <!-- 3 Feature Pills -->
-    <g transform="translate(60, 322)">
-      <!-- Feature 1 -->
-      <g transform="translate(0, 0)">
-        <rect x="0" y="0" width="510" height="40" rx="11" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-        <circle cx="22" cy="20" r="6" fill="#10B981"/>
-        <circle cx="22" cy="20" r="10" fill="none" stroke="#10B981" stroke-opacity="0.4" stroke-width="1.5"/>
-        <text x="44" y="25" fill="#F3F4F6" font-size="14" font-weight="700" font-family="'Segoe UI', Arial, sans-serif">
-          Pantau Lokasi Rider Real-Time di Peta
-        </text>
-      </g>
+    <!-- Solid Editorial Rule -->
+    <rect x="64" y="286" width="56" height="3" fill="#C44341"/>
 
-      <!-- Feature 2 -->
-      <g transform="translate(0, 50)">
-        <rect x="0" y="0" width="510" height="40" rx="11" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-        <circle cx="22" cy="20" r="6" fill="#38BDF8"/>
-        <circle cx="22" cy="20" r="10" fill="none" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1.5"/>
-        <text x="44" y="25" fill="#F3F4F6" font-size="14" font-weight="700" font-family="'Segoe UI', Arial, sans-serif">
-          Tap Rider Lain untuk Arahkan Jalur Langsung
-        </text>
-      </g>
-
-      <!-- Feature 3 -->
-      <g transform="translate(0, 100)">
-        <rect x="0" y="0" width="510" height="40" rx="11" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-        <circle cx="22" cy="20" r="6" fill="#F59E0B"/>
-        <circle cx="22" cy="20" r="10" fill="none" stroke="#C44341" stroke-opacity="0.55" stroke-width="1.5"/>
-        <text x="44" y="25" fill="#F3F4F6" font-size="14" font-weight="700" font-family="'Segoe UI', Arial, sans-serif">
-          Rute Otomatis Menuju Destinasi Gowes
-        </text>
-      </g>
-    </g>
-
-    <!-- Bottom CTA Pill -->
-    <g transform="translate(60, 492)">
-      <rect x="0" y="0" width="510" height="50" rx="13" fill="rgba(196,67,65,0.24)" stroke="#C44341" stroke-width="1.8"/>
-      <polygon points="22,18 32,25 22,32" fill="#FFFFFF"/>
-      <text x="44" y="30" fill="#FFFFFF" font-size="15" font-weight="800" font-family="'Segoe UI', Arial, sans-serif">
-        Gabung Sekarang: <tspan fill="#FFD1D0" font-weight="900">tibatibacyc.my.id/live-gowes</tspan>
+    <!-- Human Subheadline -->
+    <g transform="translate(64, 326)">
+      <text x="0" y="0" fill="#EAE6DD" font-size="19" font-weight="600" font-family="'Segoe UI', Arial, sans-serif">
+        Lihat posisi teman gowes langsung di peta,
+      </text>
+      <text x="0" y="30" fill="#EAE6DD" font-size="19" font-weight="600" font-family="'Segoe UI', Arial, sans-serif">
+        arahkan jalur ke rider lain, atau tuju destinasi.
       </text>
     </g>
 
-    <!-- === RIGHT COLUMN: TACTICAL LIVE MAP CARD === -->
-    <g transform="translate(632, 105)" filter="url(#shadow)">
-      <!-- Outer Crimson Frame -->
-      <rect x="-6" y="-6" width="${mapW + 12}" height="${mapH + 12}" rx="26" fill="#121418" stroke="#C44341" stroke-width="2.5"/>
+    <!-- Grounded URL Stamp -->
+    <g transform="translate(64, 486)">
+      <rect x="0" y="0" width="388" height="48" rx="6" fill="#11141B" stroke="#C44341" stroke-width="1.5"/>
+      <rect x="8" y="8" width="56" height="32" rx="4" fill="#C44341"/>
+      <text x="36" y="29" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900" font-family="'Consolas', monospace" letter-spacing="1">
+        LIVE
+      </text>
+      <text x="80" y="30" fill="#FFFFFF" font-size="16" font-weight="700" font-family="'Segoe UI', Arial, sans-serif">
+        tibatibacyc.my.id/live-gowes
+      </text>
+    </g>
+
+    <!-- === RIGHT COLUMN: TACTICAL MAP CARD === -->
+    <g transform="translate(648, 78)" filter="url(#cardShadow)">
+      <rect x="0" y="0" width="${mapW}" height="${mapH}" rx="12" fill="#0D1118" stroke="#2A3140" stroke-width="1.5"/>
 
       <g clip-path="url(#clipMap)">
-        <!-- Map Canvas -->
-        <rect width="${mapW}" height="${mapH}" fill="url(#mapBgGrad)"/>
+        <!-- Map Base -->
+        <rect width="${mapW}" height="${mapH}" fill="#0D1118"/>
 
-        <!-- Subtle Map Road Grid & Blocks -->
-        <g stroke="#1E293B" stroke-width="1.5" opacity="0.85">
-          <line x1="0" y1="80" x2="${mapW}" y2="110"/>
-          <line x1="0" y1="185" x2="${mapW}" y2="155"/>
-          <line x1="0" y1="295" x2="${mapW}" y2="330"/>
-          <line x1="95" y1="0" x2="65" y2="${mapH}"/>
-          <line x1="225" y1="0" x2="255" y2="${mapH}"/>
-          <line x1="375" y1="0" x2="345" y2="${mapH}"/>
+        <!-- Soft Canal / River Band -->
+        <path d="M -20 330 C 120 300, 260 270, 510 225 L 510 250 C 260 295, 120 325, -20 355 Z" fill="#0B1624"/>
+
+        <!-- Secondary Urban Streets -->
+        <g stroke="#171E2B" stroke-width="1.5" fill="none">
+          <line x1="0" y1="68" x2="${mapW}" y2="96"/>
+          <line x1="0" y1="142" x2="${mapW}" y2="118"/>
+          <line x1="0" y1="215" x2="${mapW}" y2="248"/>
+          <line x1="0" y1="368" x2="${mapW}" y2="342"/>
+          <line x1="72" y1="0" x2="54" y2="414"/>
+          <line x1="168" y1="0" x2="188" y2="414"/>
+          <line x1="286" y1="0" x2="262" y2="414"/>
+          <line x1="396" y1="0" x2="418" y2="414"/>
         </g>
-        <g stroke="#334155" stroke-width="3.5" opacity="0.55" fill="none">
-          <path d="M -20 350 Q 150 280 280 210 T 520 75"/>
-          <path d="M 40 -10 Q 120 140 230 220 T 430 430"/>
+
+        <!-- Arterial Road Corridors -->
+        <g stroke="#222C3E" stroke-width="4" fill="none" stroke-linecap="round">
+          <path d="M -10 345 L 112 316 L 195 236 L 315 204 L 392 128 L 500 96"/>
+          <path d="M 112 316 L 138 190 L 178 134 L 265 92 L 340 15"/>
+          <path d="M 195 236 L 336 276 L 470 320"/>
         </g>
 
-        <!-- Route to Destination (Solid Crimson Glow) -->
-        <path d="M 115 320 C 175 305, 195 235, 255 215 C 315 195, 345 145, 395 115"
-              fill="none" stroke="#E03A3E" stroke-width="10" stroke-opacity="0.25" stroke-linecap="round"/>
-        <path d="M 115 320 C 175 305, 195 235, 255 215 C 315 195, 345 145, 395 115"
-              fill="none" stroke="#E03A3E" stroke-width="4.5" stroke-linecap="round" filter="url(#glowRed)"/>
+        <!-- Primary Route to Destination (#C44341) -->
+        <path d="M 112 316 L 195 236 L 315 204 L 392 128"
+              fill="none" stroke="#C44341" stroke-width="8" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 112 316 L 195 236 L 315 204 L 392 128"
+              fill="none" stroke="#C44341" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 
-        <!-- Route to Rider (Dashed Cyan) -->
-        <path d="M 115 320 Q 140 205 180 145"
-              fill="none" stroke="#38BDF8" stroke-width="3.5" stroke-dasharray="8 7" stroke-linecap="round" filter="url(#glowCyan)"/>
+        <!-- Secondary Rider Link (Dashed Paper White) -->
+        <path d="M 112 316 L 138 190 L 178 134"
+              fill="none" stroke="#EAE6DD" stroke-width="2.5" stroke-opacity="0.7" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>
 
-        <!-- Rider Pin 1 (Sky Blue - Connected) -->
-        <g transform="translate(180, 145)">
-          <circle cx="0" cy="0" r="10" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2.5"/>
-          <rect x="-36" y="-36" width="72" height="22" rx="11" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
-          <text x="0" y="-21" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800" font-family="'Consolas', monospace">
-            RIDER 1
+        <!-- Fellow Rider 1 (Connected) -->
+        <g transform="translate(178, 134)">
+          <circle cx="0" cy="0" r="8" fill="#EAE6DD" stroke="#0D1118" stroke-width="2.5"/>
+          <rect x="-32" y="-33" width="64" height="20" rx="4" fill="#0B0E14" stroke="#2A3140" stroke-width="1"/>
+          <text x="0" y="-19" text-anchor="middle" fill="#EAE6DD" font-size="10" font-weight="800" font-family="'Consolas', monospace">
+            RIDER
           </text>
         </g>
 
-        <!-- Rider Pin 2 (Amber) -->
-        <g transform="translate(330, 275)">
-          <circle cx="0" cy="0" r="9" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.5"/>
-          <rect x="-34" y="-34" width="68" height="20" rx="10" fill="#0F172A" stroke="#F59E0B" stroke-width="1.4"/>
-          <text x="0" y="-20" text-anchor="middle" fill="#FDE68A" font-size="10" font-weight="800" font-family="'Consolas', monospace">
-            RIDER 2
+        <!-- Fellow Rider 2 -->
+        <g transform="translate(336, 276)">
+          <circle cx="0" cy="0" r="8" fill="#EAE6DD" stroke="#0D1118" stroke-width="2.5"/>
+          <rect x="-38" y="-33" width="76" height="20" rx="4" fill="#0B0E14" stroke="#2A3140" stroke-width="1"/>
+          <text x="0" y="-19" text-anchor="middle" fill="#EAE6DD" font-size="10" font-weight="800" font-family="'Consolas', monospace">
+            PELOTON
           </text>
         </g>
 
-        <!-- Rider Pin 3 (Purple) -->
-        <g transform="translate(95, 195)">
-          <circle cx="0" cy="0" r="8" fill="#A855F7" stroke="#FFFFFF" stroke-width="2"/>
+        <!-- Self GPS Marker ("KAMU") -->
+        <g transform="translate(112, 316)">
+          <circle cx="0" cy="0" r="34" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.2"/>
+          <circle cx="0" cy="0" r="9.5" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="-30" y="-36" width="60" height="21" rx="4" fill="#10B981"/>
+          <text x="0" y="-21" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="900" font-family="'Consolas', monospace">
+            KAMU
+          </text>
         </g>
 
-        <!-- My GPS Pin (Emerald + Accuracy Ring) -->
-        <g transform="translate(115, 320)">
-          <circle cx="0" cy="0" r="42" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.2"/>
-          <circle cx="0" cy="0" r="11" fill="#10B981" stroke="#FFFFFF" stroke-width="3"/>
-          <rect x="-32" y="-38" width="64" height="22" rx="11" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+        <!-- Destination Pin ("DESTINASI") -->
+        <g transform="translate(392, 128)">
+          <circle cx="0" cy="0" r="10" fill="#C44341" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="-46" y="-38" width="92" height="22" rx="4" fill="#C44341" stroke="#FFFFFF" stroke-width="1.2"/>
           <text x="0" y="-23" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="900" font-family="'Consolas', monospace">
-            SAYA
-          </text>
-        </g>
-
-        <!-- Destination Pin (Crimson + Gold) -->
-        <g transform="translate(395, 115)">
-          <circle cx="0" cy="0" r="22" fill="#C44341" fill-opacity="0.25"/>
-          <circle cx="0" cy="0" r="11" fill="#C44341" stroke="#FBBF24" stroke-width="3"/>
-          <rect x="-54" y="-42" width="108" height="24" rx="10" fill="#C44341" stroke="#FBBF24" stroke-width="1.6"/>
-          <text x="0" y="-26" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="900" font-family="'Consolas', monospace">
             DESTINASI
           </text>
         </g>
 
-        <!-- Floating Top Badge inside Map -->
-        <g transform="translate(18, 18)">
-          <rect x="0" y="0" width="156" height="30" rx="15" fill="rgba(8,10,14,0.9)" stroke="#10B981" stroke-width="1.4"/>
-          <circle cx="16" cy="15" r="4.5" fill="#10B981"/>
-          <text x="28" y="19" fill="#D1FAE5" font-size="11" font-weight="800" font-family="'Consolas', monospace">
-            LIVE GPS AKTIF
+        <!-- Top-left Map Stamp -->
+        <g transform="translate(16, 16)">
+          <rect x="0" y="0" width="112" height="28" rx="4" fill="#0B0E14" stroke="#2A3140" stroke-width="1"/>
+          <circle cx="14" cy="14" r="4" fill="#10B981"/>
+          <text x="26" y="18" fill="#EAE6DD" font-size="11" font-weight="800" font-family="'Consolas', monospace" letter-spacing="0.6">
+            GPS LIVE
           </text>
         </g>
 
-        <!-- Floating Bottom Bar inside Map -->
-        <g transform="translate(18, ${mapH - 54})">
-          <rect x="0" y="0" width="${mapW - 36}" height="38" rx="11" fill="rgba(8,10,14,0.92)" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
-          <text x="16" y="24" fill="#FFFFFF" font-size="12" font-weight="800" font-family="'Segoe UI', Arial, sans-serif">
-            Rute Jalan Real-Time
+        <!-- Bottom 3-Column Cycling HUD Strip -->
+        <g transform="translate(0, 414)">
+          <rect x="0" y="0" width="${mapW}" height="60" fill="#090C12"/>
+          <line x1="0" y1="0" x2="${mapW}" y2="0" stroke="#232A38" stroke-width="1"/>
+
+          <!-- Col 1 -->
+          <text x="20" y="23" fill="#868B96" font-size="10" font-weight="700" font-family="'Consolas', monospace" letter-spacing="0.8">
+            POSISI
           </text>
-          <text x="${mapW - 52}" y="24" text-anchor="end" fill="#FCA5A5" font-size="12" font-weight="800" font-family="'Segoe UI', Arial, sans-serif">
-            Mode Layar Penuh
+          <text x="20" y="43" fill="#FFFFFF" font-size="14" font-weight="800" font-family="'Segoe UI', Arial, sans-serif">
+            Aktual GPS
+          </text>
+
+          <line x1="162" y1="12" x2="162" y2="48" stroke="#232A38" stroke-width="1"/>
+
+          <!-- Col 2 -->
+          <text x="182" y="23" fill="#868B96" font-size="10" font-weight="700" font-family="'Consolas', monospace" letter-spacing="0.8">
+            JALUR
+          </text>
+          <text x="182" y="43" fill="#FFFFFF" font-size="14" font-weight="800" font-family="'Segoe UI', Arial, sans-serif">
+            Antar Rider
+          </text>
+
+          <line x1="324" y1="12" x2="324" y2="48" stroke="#232A38" stroke-width="1"/>
+
+          <!-- Col 3 -->
+          <text x="344" y="23" fill="#868B96" font-size="10" font-weight="700" font-family="'Consolas', monospace" letter-spacing="0.8">
+            TUJUAN
+          </text>
+          <text x="344" y="43" fill="#C44341" font-size="14" font-weight="800" font-family="'Segoe UI', Arial, sans-serif">
+            Destinasi
           </text>
         </g>
       </g>
