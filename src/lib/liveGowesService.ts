@@ -2,20 +2,26 @@ import { db } from "@/lib/firebase";
 import {
   collection,
   doc,
+  addDoc,
   getDoc,
   getDocs,
   setDoc,
   deleteDoc,
+  query,
+  orderBy,
+  limit,
   onSnapshot,
 } from "firebase/firestore";
 import {
   LiveRider,
   LiveGowesDestination,
+  LiveGowesRadioPing,
   NavigationRouteInfo,
 } from "@/types/liveGowes";
 
 export const LIVE_RIDERS_COLLECTION = "live_gowes_riders";
 export const LIVE_SETTINGS_COLLECTION = "live_gowes_settings";
+export const LIVE_RADIO_COLLECTION = "live_gowes_radio";
 export const ACTIVE_DESTINATION_DOC_ID = "active_destination";
 export const RIDER_STALE_TIMEOUT_MS = 5 * 60 * 1000; // 5 menit
 
@@ -377,6 +383,66 @@ export async function fetchNavigationRoute(
     durationMinutes: estimateMinutes(straightDistance),
     isFallback: true,
   };
+}
+
+/**
+ * Mengirim Quick Radio Ping ke sesama rider Live Gowes
+ */
+export async function sendLiveRadioPing(input: {
+  riderId: string;
+  riderName: string;
+  color: string;
+  text: string;
+}): Promise<void> {
+  await addDoc(collection(db, LIVE_RADIO_COLLECTION), {
+    riderId: input.riderId,
+    riderName: input.riderName.trim().slice(0, 32),
+    color: input.color,
+    text: input.text.trim().slice(0, 60),
+    createdAt: Date.now(),
+  });
+}
+
+/**
+ * Berlangganan real-time Quick Radio Ping terbaru
+ */
+export function subscribeLiveRadioPings(
+  onUpdate: (pings: LiveGowesRadioPing[]) => void
+): () => void {
+  try {
+    const q = query(
+      collection(db, LIVE_RADIO_COLLECTION),
+      orderBy("createdAt", "desc"),
+      limit(10)
+    );
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list: LiveGowesRadioPing[] = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          if (typeof data.text === "string" && typeof data.createdAt === "number") {
+            list.push({
+              id: d.id,
+              riderId: typeof data.riderId === "string" ? data.riderId : "",
+              riderName:
+                typeof data.riderName === "string" ? data.riderName : "Rider",
+              color: typeof data.color === "string" ? data.color : "#F5C518",
+              text: data.text,
+              createdAt: data.createdAt,
+            });
+          }
+        });
+        onUpdate(list);
+      },
+      (err) => {
+        console.warn("Error listening to live_gowes_radio:", err);
+      }
+    );
+  } catch (err) {
+    console.warn("Firestore live_gowes_radio subscription error:", err);
+    return () => {};
+  }
 }
 
 /**

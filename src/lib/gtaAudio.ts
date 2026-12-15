@@ -93,3 +93,11 @@ export function playGtaMissionPassedSound() {
   playTone(659.25, 659.25, 0.11, "triangle", 0.08, 0.11);
   playTone(783.99, 783.99, 0.24, "triangle", 0.09, 0.22);
 }
+
+/**
+ * Efek suara singkat saat ada pesan Quick Radio masuk
+ */
+export function playGtaRadioSound() {
+  playTone(880, 880, 0.04, "square", 0.03, 0);
+  playTone(1100, 1100, 0.055, "square", 0.035, 0.05);
+}

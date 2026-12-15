@@ -32,3 +32,19 @@ export interface NavigationRouteInfo {
   durationMinutes: number;
   isFallback: boolean;
 }
+
+export interface LiveGowesRadioPing {
+  id: string;
+  riderId: string;
+  riderName: string;
+  color: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface GtaFeedItem {
+  id: string;
+  text: string;
+  accentColor: string;
+  createdAt: number;
+}

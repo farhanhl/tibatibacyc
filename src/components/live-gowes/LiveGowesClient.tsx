@@ -7,6 +7,8 @@ import { ProfileData } from "@/types/profile";
 import {
   LiveRider,
   LiveGowesDestination,
+  LiveGowesRadioPing,
+  GtaFeedItem,
   NavigationTarget,
   NavigationRouteInfo,
 } from "@/types/liveGowes";
@@ -16,6 +18,8 @@ import {
   deleteLiveRider,
   subscribeLiveRiders,
   subscribeLiveGowesDestination,
+  sendLiveRadioPing,
+  subscribeLiveRadioPings,
   calculateDistanceMeters,
   formatDistance,
   formatRelativeTime,
@@ -32,7 +36,15 @@ import {
   playGtaClearSound,
   playGtaTerritorySound,
   playGtaMissionPassedSound,
+  playGtaRadioSound,
 } from "@/lib/gtaAudio";
+
+const RADIO_PRESETS = [
+  { text: "Tunggu dulu", color: "#F5C518" },
+  { text: "Kendala / Ban bocor", color: "#EF4444" },
+  { text: "Ngopi / Istirahat", color: "#22C55E" },
+  { text: "Gas lanjut!", color: "#38BDF8" },
+];
 
 import type { LiveMapStyle } from "./LiveGowesMap";
 
@@ -89,6 +101,9 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showNavbar, setShowNavbar] = useState(false);
   const [isRiderListOpen, setIsRiderListOpen] = useState(false);
+  const [isRadioMenuOpen, setIsRadioMenuOpen] = useState(false);
+  const [radioCooldownUntil, setRadioCooldownUntil] = useState(0);
+  const [gtaFeed, setGtaFeed] = useState<GtaFeedItem[]>([]);
   const [isWakeLockActive, setIsWakeLockActive] = useState(false);
   const [focusCommand, setFocusCommand] = useState<{
     lat: number;
@@ -116,6 +131,22 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   const hasActiveDestinationRef = useRef(false);
   const lastTerritoryIdRef = useRef<string | null>(null);
   const hasArrivedDestRef = useRef<string | null>(null);
+  const prevActiveRidersMapRef = useRef<Map<string, LiveRider> | null>(null);
+  const seenRadioIdsRef = useRef<Set<string> | null>(null);
+
+  const pushGtaFeed = useCallback((text: string, accentColor: string = "#FFFFFF") => {
+    const now = Date.now();
+    const item: GtaFeedItem = {
+      id: `${now}_${Math.random().toString(36).slice(2, 7)}`,
+      text,
+      accentColor,
+      createdAt: now,
+    };
+    setGtaFeed((prev) => [...prev.slice(-3), item]);
+    setTimeout(() => {
+      setGtaFeed((prev) => prev.filter((f) => f.id !== item.id));
+    }, 6000);
+  }, []);
 
   // Load saved sound preference
   useEffect(() => {
@@ -372,6 +403,99 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
   useEffect(() => {
     hasActiveDestinationRef.current = hasActiveDestination;
   }, [hasActiveDestination]);
+
+  // GTA Online style feed: "<Nama> gabung gowes" / "<Nama> selesai gowes"
+  useEffect(() => {
+    if (!hasJoined) {
+      prevActiveRidersMapRef.current = null;
+      return;
+    }
+
+    const currentMap = new Map<string, LiveRider>();
+    activeRiders.forEach((r) => currentMap.set(r.id, r));
+
+    if (prevActiveRidersMapRef.current === null) {
+      prevActiveRidersMapRef.current = currentMap;
+      return;
+    }
+
+    const prevMap = prevActiveRidersMapRef.current;
+
+    currentMap.forEach((rider, id) => {
+      if (!prevMap.has(id)) {
+        pushGtaFeed(`${rider.name} gabung gowes`, rider.color || "#22C55E");
+        if (id !== riderId && isSoundEnabled) {
+          playGtaMenuTick();
+        }
+      }
+    });
+
+    prevMap.forEach((oldRider, id) => {
+      if (!currentMap.has(id)) {
+        pushGtaFeed(`${oldRider.name} selesai gowes`, "#868B96");
+      }
+    });
+
+    prevActiveRidersMapRef.current = currentMap;
+  }, [hasJoined, activeRiders, riderId, isSoundEnabled, pushGtaFeed]);
+
+  // Subscribe to Quick Radio Pings from riders
+  useEffect(() => {
+    if (!hasJoined) {
+      seenRadioIdsRef.current = null;
+      return;
+    }
+
+    const unsubRadio = subscribeLiveRadioPings((pings: LiveGowesRadioPing[]) => {
+      if (seenRadioIdsRef.current === null) {
+        const initSet = new Set<string>();
+        const now = Date.now();
+        pings.forEach((p) => {
+          initSet.add(p.id);
+          if (now - p.createdAt <= 15000) {
+            pushGtaFeed(`${p.riderName}: "${p.text}"`, p.color);
+          }
+        });
+        seenRadioIdsRef.current = initSet;
+        return;
+      }
+
+      const seen = seenRadioIdsRef.current;
+      const newOnes = pings.filter((p) => !seen.has(p.id)).reverse();
+      newOnes.forEach((p) => {
+        seen.add(p.id);
+        if (Date.now() - p.createdAt <= 45000) {
+          pushGtaFeed(`${p.riderName}: "${p.text}"`, p.color);
+          if (isSoundEnabled) {
+            playGtaRadioSound();
+          }
+        }
+      });
+    });
+
+    return () => unsubRadio();
+  }, [hasJoined, isSoundEnabled, pushGtaFeed]);
+
+  const handleSendRadioPing = async (preset: { text: string; color: string }) => {
+    const now = Date.now();
+    if (now < radioCooldownUntil) {
+      showToast("Tunggu sebentar sebelum kirim radio lagi.");
+      return;
+    }
+    setIsRadioMenuOpen(false);
+    setRadioCooldownUntil(now + 3000);
+    if (isSoundEnabled) playGtaRadioSound();
+    try {
+      await sendLiveRadioPing({
+        riderId: riderId || "anon",
+        riderName: nameInput.trim() || "Rider",
+        color: preset.color,
+        text: preset.text,
+      });
+    } catch {
+      showToast("Gagal mengirim pesan radio.");
+    }
+  };
 
   // Notify + play GTA San Andreas chime when entering a gang territory
   useEffect(() => {
@@ -1253,6 +1377,22 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
                 {isSoundEnabled ? "Suara On" : "Mute"}
               </button>
 
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSoundEnabled) playGtaMenuTick();
+                  setIsRadioMenuOpen((prev) => !prev);
+                }}
+                title="Kirim Pesan Cepat Radio 1-Tap"
+                className={`px-2.5 py-2 rounded-[2px] border text-[11px] sm:text-xs font-mono font-bold uppercase shadow-lg cursor-pointer transition-colors ${
+                  isRadioMenuOpen
+                    ? "bg-[#38BDF8] border-[#38BDF8] text-black"
+                    : "bg-black/85 border-white/25 hover:border-[#38BDF8] text-white"
+                }`}
+              >
+                Radio
+              </button>
+
               {myPosition && (
                 <button
                   type="button"
@@ -1470,6 +1610,53 @@ export default function LiveGowesClient({ profile }: { profile: ProfileData }) {
           {(gpsError || toastText) && (
             <div className="absolute top-16 right-3 z-20 max-w-xs px-3.5 py-2 rounded-[2px] bg-black/90 border border-[#F5C518]/60 text-[#F5C518] text-xs font-mono shadow-xl">
               {gpsError ? gpsError : toastText}
+            </div>
+          )}
+
+          {/* Quick Radio 1-Tap Menu (GTA Interaction Menu) */}
+          {isRadioMenuOpen && (
+            <div className="absolute top-16 right-3 z-30 w-56 rounded-[2px] bg-black/92 border border-white/25 border-t-[3px] border-t-[#38BDF8] p-2.5 shadow-2xl space-y-1.5 font-mono">
+              <div className="flex items-center justify-between border-b border-white/15 pb-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                  Quick Radio (1-Tap)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsRadioMenuOpen(false)}
+                  className="text-gray-400 hover:text-white text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+              {RADIO_PRESETS.map((preset) => (
+                <button
+                  key={preset.text}
+                  type="button"
+                  onClick={() => handleSendRadioPing(preset)}
+                  className="w-full text-left px-2.5 py-2 rounded-[2px] bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-white font-bold flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <span
+                    className="w-2 h-2 shrink-0"
+                    style={{ backgroundColor: preset.color }}
+                  />
+                  <span>{preset.text}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* GTA Online Style Join / Radio Feed */}
+          {gtaFeed.length > 0 && (
+            <div className="absolute top-28 sm:top-auto sm:bottom-20 left-3 z-20 pointer-events-none flex flex-col gap-1.5 max-w-[260px] sm:max-w-xs">
+              {gtaFeed.map((item) => (
+                <div
+                  key={item.id}
+                  className="px-2.5 py-1.5 rounded-[2px] bg-black/85 border border-white/15 border-l-[3px] text-[11px] font-mono text-white shadow-lg animate-in fade-in duration-200"
+                  style={{ borderLeftColor: item.accentColor }}
+                >
+                  {item.text}
+                </div>
+              ))}
             </div>
           )}
 
