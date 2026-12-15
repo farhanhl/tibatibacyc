@@ -216,11 +216,10 @@ export default function Header({ profile }: HeaderProps) {
                         rel="noopener noreferrer"
                         onClick={handleNavClick}
                         role="menuitem"
-                        className="flex items-center justify-between gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5 transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5 transition-colors"
                         style={{ fontFamily: "var(--font-display)" }}
                       >
                         <span>{item.label}</span>
-                        <span className="text-[10px] opacity-60">↗</span>
                       </a>
                     );
                   }
@@ -338,11 +337,10 @@ export default function Header({ profile }: HeaderProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={handleNavClick}
-                    className="flex items-center justify-between px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                    className="px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    <span>{link.label}</span>
-                    <span className="text-xs opacity-60">↗</span>
+                    {link.label}
                   </a>
                 );
               }

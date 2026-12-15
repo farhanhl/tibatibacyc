@@ -165,10 +165,9 @@ export default function Footer({ profile }: FooterProps) {
                   href="https://tibatibacyc-game.vercel.app/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#868B96] hover:text-[#C44341] transition-colors inline-flex items-center gap-1"
+                  className="text-[#868B96] hover:text-[#C44341] transition-colors"
                 >
-                  <span>Game</span>
-                  <span className="text-[10px] opacity-70">↗</span>
+                  Game
                 </a>
               </li>
               <li>
