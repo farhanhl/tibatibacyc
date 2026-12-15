@@ -53,10 +53,11 @@ export default function Header({ profile }: HeaderProps) {
     { label: "Cuaca Gowes", href: isHomePage ? "#cuaca" : "/#cuaca" },
   ];
 
-  const moreNavLinks = [
+  const moreNavLinks: { label: string; href: string; external?: boolean }[] = [
     { label: "Live Gowes", href: "/live-gowes" },
     { label: "Dokumentasi", href: "/dokumentasi" },
     { label: "Twibbon", href: "/twibbon" },
+    { label: "Game", href: "https://tibatibacyc-game.vercel.app/", external: true },
     { label: "Kritik & Saran", href: "/kritik-saran" },
   ];
 
@@ -206,6 +207,24 @@ export default function Header({ profile }: HeaderProps) {
                   const isActive = isLinkActive(item.href);
                   const isHashLink = item.href.includes("#");
 
+                  if (item.external) {
+                    return (
+                      <a
+                        key={item.label}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleNavClick}
+                        role="menuitem"
+                        className="flex items-center justify-between gap-2.5 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5 transition-colors"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        <span>{item.label}</span>
+                        <span className="text-[10px] opacity-60">↗</span>
+                      </a>
+                    );
+                  }
+
                   if (!isHashLink) {
                     return (
                       <Link
@@ -309,6 +328,24 @@ export default function Header({ profile }: HeaderProps) {
             {allMobileNavLinks.map((link) => {
               const isActive = isLinkActive(link.href);
               const isHashLink = link.href.includes("#");
+              const isExternal = "external" in link && link.external;
+
+              if (isExternal) {
+                return (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleNavClick}
+                    className="flex items-center justify-between px-3 py-2.5 text-base font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer text-[#EAE6DD] hover:text-[#C44341] hover:bg-white/5"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    <span>{link.label}</span>
+                    <span className="text-xs opacity-60">↗</span>
+                  </a>
+                );
+              }
 
               if (!isHashLink) {
                 return (
