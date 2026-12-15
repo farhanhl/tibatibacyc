@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import JoinWhatsappButton from "@/components/common/JoinWhatsappButton";
 import profileData from "@/data/profile.json";
 import { ProfileData } from "@/types/profile";
 import { listDriveKegiatanFolders, DriveFolderItem } from "@/lib/googleDriveService";
@@ -139,14 +140,12 @@ export default async function DokumentasiPage() {
               Terms of Service
             </Link>
             <span>•</span>
-            <a
-              href={profile.community.joinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#C44341] hover:underline"
+            <JoinWhatsappButton
+              joinUrl={profile.community.joinUrl}
+              className="text-[#C44341] hover:underline cursor-pointer"
             >
               Grup WhatsApp
-            </a>
+            </JoinWhatsappButton>
           </div>
         </div>
       </footer>

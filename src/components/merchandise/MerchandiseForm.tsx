@@ -5,6 +5,7 @@ import Link from "next/link";
 import profileData from "@/data/profile.json";
 import { ProfileData } from "@/types/profile";
 import SizeChartModal from "@/components/merchandise/SizeChartModal";
+import JoinWhatsappButton from "@/components/common/JoinWhatsappButton";
 
 const profile = profileData as ProfileData;
 
@@ -66,16 +67,14 @@ export default function MerchandiseForm() {
 
       {/* Helpful Links / Actions */}
       <div className="space-y-3">
-        <a
-          href={profile.community.joinUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full py-3.5 px-5 bg-[#C44341] hover:bg-[#A93434] text-white font-black uppercase text-xs sm:text-sm tracking-wider rounded-xl transition-all shadow-lg hover:shadow-[#C44341]/40 flex items-center justify-center gap-2"
+        <JoinWhatsappButton
+          joinUrl={profile.community.joinUrl}
+          className="w-full py-3.5 px-5 bg-[#C44341] hover:bg-[#A93434] text-white font-black uppercase text-xs sm:text-sm tracking-wider rounded-xl transition-all shadow-lg hover:shadow-[#C44341]/40 flex items-center justify-center gap-2 cursor-pointer"
           style={{ fontFamily: "var(--font-display)" }}
         >
           <span>💬 Gabung Grup WhatsApp untuk Info Batch Selanjutnya</span>
           <span>→</span>
-        </a>
+        </JoinWhatsappButton>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button

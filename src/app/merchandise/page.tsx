@@ -8,6 +8,7 @@ import MerchandiseDetail from "@/components/merchandise/MerchandiseDetail";
 import MerchandiseForm from "@/components/merchandise/MerchandiseForm";
 import MerchandisePaymentQris from "@/components/merchandise/MerchandisePaymentQris";
 import MerchandisePublicOrders from "@/components/merchandise/MerchandisePublicOrders";
+import JoinWhatsappButton from "@/components/common/JoinWhatsappButton";
 
 const profile = profileData as ProfileData;
 const SITE_URL =
@@ -189,14 +190,12 @@ export default function MerchandisePage() {
               Beranda
             </Link>
             <span>•</span>
-            <a
-              href={profile.community.joinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#C44341] hover:underline"
+            <JoinWhatsappButton
+              joinUrl={profile.community.joinUrl}
+              className="text-[#C44341] hover:underline cursor-pointer"
             >
               Grup WhatsApp
-            </a>
+            </JoinWhatsappButton>
           </div>
         </div>
       </footer>

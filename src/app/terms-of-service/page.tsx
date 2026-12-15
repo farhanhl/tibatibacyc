@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import JoinWhatsappButton from "@/components/common/JoinWhatsappButton";
 
 export const metadata: Metadata = {
   title: "Ketentuan Layanan (Terms of Service) — Tiba-Tiba Cycling",
@@ -152,7 +153,12 @@ export default function TermsOfServicePage() {
               <p>• Komunitas: Tiba-Tiba Cycling</p>
               <p>• Lokasi: Bekasi, Jawa Barat, Indonesia</p>
               <p>• Instagram: <a href="https://www.instagram.com/tibatiba.cyc/" target="_blank" rel="noopener noreferrer" className="text-[#C44341] underline">@tibatiba.cyc</a></p>
-              <p>• WhatsApp Group: <a href="https://chat.whatsapp.com/Iec3x7imtTKI9DMXaJzP9z" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline">Join WhatsApp Group</a></p>
+              <p>
+                • WhatsApp Group:{" "}
+                <JoinWhatsappButton className="text-emerald-400 underline cursor-pointer">
+                  Join WhatsApp Group
+                </JoinWhatsappButton>
+              </p>
             </div>
           </section>
         </div>
