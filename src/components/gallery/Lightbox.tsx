@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useCallback } from "react";
-import Image from "next/image";
+import React, { useEffect, useCallback, useState } from "react";
 import LoadingImage from "@/components/ui/LoadingImage";
 
 export interface LightboxImage {
@@ -27,8 +26,10 @@ export default function Lightbox({
   onClose,
   onNavigate,
 }: LightboxProps) {
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const currentImage = images[currentIndex];
   const hasMultiple = images.length > 1;
+  const isCurrentLoaded = Boolean(currentImage && loadedSrc === currentImage.src);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -93,15 +94,22 @@ export default function Lightbox({
         </button>
       </div>
 
-      {/* Main Image Container (Forced 3:4 Aspect Ratio with Slider) */}
-      <div className="relative w-full max-w-lg flex flex-col items-center justify-center">
-        <div className="relative w-full aspect-[3/4] max-h-[70vh] rounded-xl overflow-hidden border border-white/20 shadow-2xl bg-black group">
+      {/* Main Image Container (Natural Aspect Ratio, Responsive) */}
+      <div className="relative w-full max-w-5xl flex flex-col items-center justify-center">
+        <div className="relative inline-flex items-center justify-center max-w-full rounded-xl overflow-hidden border border-white/20 shadow-2xl bg-black group">
           <LoadingImage
             src={currentImage.src}
             alt={currentImage.alt || currentImage.title || "Tiba-Tiba Cycling Gallery"}
-            fill
-            className="object-cover object-center transition-all duration-300"
-            sizes="(max-width: 768px) 90vw, 540px"
+            width={1600}
+            height={1200}
+            wrapperClassName={
+              isCurrentLoaded
+                ? "flex items-center justify-center"
+                : "min-w-[260px] min-h-[220px] sm:min-w-[360px] sm:min-h-[260px] flex items-center justify-center"
+            }
+            className="block w-auto h-auto max-w-[calc(100vw-2rem)] sm:max-w-[85vw] lg:max-w-[960px] max-h-[64vh] sm:max-h-[72vh] object-contain transition-all duration-300"
+            sizes="(max-width: 640px) 95vw, (max-width: 1024px) 85vw, 960px"
+            onLoad={() => setLoadedSrc(currentImage.src)}
             priority
           />
 
@@ -115,7 +123,7 @@ export default function Lightbox({
                   e.stopPropagation();
                   onNavigate((currentIndex - 1 + images.length) % images.length);
                 }}
-                className="cursor-pointer absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-black/60 hover:bg-[#C44341] text-white rounded-full border border-white/20 backdrop-blur-md transition-all shadow-lg hover:scale-110"
+                className="cursor-pointer absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-10 p-2 sm:p-2.5 bg-black/60 hover:bg-[#C44341] text-white rounded-full border border-white/20 backdrop-blur-md transition-all shadow-lg hover:scale-110"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
@@ -128,7 +136,7 @@ export default function Lightbox({
                   e.stopPropagation();
                   onNavigate((currentIndex + 1) % images.length);
                 }}
-                className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-black/60 hover:bg-[#C44341] text-white rounded-full border border-white/20 backdrop-blur-md transition-all shadow-lg hover:scale-110"
+                className="cursor-pointer absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-10 p-2 sm:p-2.5 bg-black/60 hover:bg-[#C44341] text-white rounded-full border border-white/20 backdrop-blur-md transition-all shadow-lg hover:scale-110"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
@@ -139,7 +147,7 @@ export default function Lightbox({
 
           {/* Badge count on image */}
           {hasMultiple && (
-            <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded text-xs font-mono font-bold text-white border border-white/20 shadow-md">
+            <div className="absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded text-xs font-mono font-bold text-white border border-white/20 shadow-md">
               {currentIndex + 1} / {images.length}
             </div>
           )}
